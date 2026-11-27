@@ -38,4 +38,5 @@ export const api = {
   logout: () => call('/api/admin/logout', { method: 'POST' }),
   list: () => call('/api/admin/registrations'),
   remove: (id) => call(`/api/admin/registrations?id=${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  clearAll: () => call('/api/admin/registrations?all=true', { method: 'DELETE' }),
 };

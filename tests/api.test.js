@@ -154,6 +154,13 @@ test('admin : liste puis suppression', async () => {
   assert.equal((await del(id)).status, 404);
   assert.equal((await del('abc')).status, 400);
   assert.equal((await call(registrations, { cookie })).data.registrations.length, 4);
+
+  // Vider toute la base
+  const clearRes = await call(registrations, { method: 'DELETE', url: '/api/admin/registrations?all=true', cookie });
+  assert.equal(clearRes.status, 200);
+  assert.equal(clearRes.data.cleared, true);
+  const emptyList = await call(registrations, { cookie });
+  assert.equal(emptyList.data.registrations.length, 0);
 });
 
 test('admin : blocage après 8 mauvais mots de passe (par adresse IP)', async () => {

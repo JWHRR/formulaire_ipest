@@ -12,16 +12,27 @@ import {
 
 const REFRESH_MS = 30000;
 
+const SPORT_ICONS = {
+  football: '⚽',
+  'ping-pong': '🏓',
+  echecs: '♟️',
+  musique: '🎵',
+  arts: '🎨',
+  badminton: '🏸',
+};
+
 export default function Dashboard({ onExpired, onLogout }) {
   const [rows, setRows] = useState(null); // null = premier chargement
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState(null);
   const [updatedAt, setUpdatedAt] = useState(null);
+  const [category, setCategory] = useState('all'); // 'all' | 'football' | 'ping-pong' | 'echecs' | 'musique' | 'arts' | 'badminton'
+  const [footballSubTab, setFootballSubTab] = useState('all'); // 'all' | 'teams' | 'indiv'
   const [search, setSearch] = useState('');
   const [classFilter, setClassFilter] = useState('');
-  const [sportFilter, setSportFilter] = useState('');
   const [sort, setSort] = useState('recent');
   const [toDelete, setToDelete] = useState(null);
+  const [showClearModal, setShowClearModal] = useState(false);
   const [toast, setToast] = useState(null);
   const countdown = useCountdown(DEADLINE_ISO);
 
@@ -40,7 +51,6 @@ export default function Dashboard({ onExpired, onLogout }) {
     }
   }, [onExpired]);
 
-  // Chargement initial + actualisation automatique lorsque l'onglet est visible.
   useEffect(() => {
     load();
     const tick = () => document.visibilityState === 'visible' && load();
@@ -65,26 +75,43 @@ export default function Dashboard({ onExpired, onLogout }) {
   const foyerCount = all.filter((r) => r.chambre).length;
   const sportCount = (k) => all.filter((r) => SPORT_FILTERS[k]?.test(r)).length;
 
+  // Décompte football
+  const footballAll = useMemo(() => all.filter((r) => parseSports(r.sport).includes('football')), [all]);
+  const footballTeams = useMemo(() => footballAll.filter((r) => r.footballType === 'equipe'), [footballAll]);
+  const footballIndiv = useMemo(() => footballAll.filter((r) => r.footballType === 'indiv'), [footballAll]);
+
+  // Filtrage selon catégorie active
+  const categoryRows = useMemo(() => {
+    if (category === 'all') return all;
+    if (category === 'football') {
+      if (footballSubTab === 'teams') return footballTeams;
+      if (footballSubTab === 'indiv') return footballIndiv;
+      return footballAll;
+    }
+    return all.filter((r) => parseSports(r.sport).includes(category));
+  }, [all, category, footballSubTab, footballTeams, footballIndiv, footballAll]);
+
+  // Filtrage par recherche, classe et tri
   const visible = useMemo(
     () =>
-      all
+      categoryRows
         .filter((r) =>
           (!classFilter || classKey(r.classe) === classFilter)
-          && (!sportFilter || SPORT_FILTERS[sportFilter]?.test(r))
           && matchesSearch(r, search))
         .sort(SORTS[sort].fn),
-    [all, classFilter, sportFilter, search, sort],
+    [categoryRows, classFilter, search, sort],
   );
-  const filtered = Boolean(search || classFilter || sportFilter);
-  const activeSportLabel = SPORT_FILTERS[sportFilter]?.label;
+
+  const filtered = Boolean(search || classFilter || (category === 'football' && footballSubTab !== 'all'));
   const activeClassLabel = classes.find((c) => c.key === classFilter)?.label;
+  const activeSportObj = SPORT_OPTIONS.find((o) => o.value === category);
 
   const exportCsv = () => {
     const blob = new Blob([toCsv(visible)], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `inscrits-${sportFilter || 'festival-2027'}-${today}${activeClassLabel ? `-${classKey(activeClassLabel)}` : ''}.csv`;
+    a.download = `inscrits-${category !== 'all' ? category : 'festival-2027'}-${today}${activeClassLabel ? `-${classKey(activeClassLabel)}` : ''}.csv`;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -94,6 +121,11 @@ export default function Dashboard({ onExpired, onLogout }) {
   const removed = (id) => {
     setRows((prev) => prev.filter((r) => r.id !== id).map((r, i) => ({ ...r, rank: i + 1 })));
     setToast('Inscription supprimée.');
+  };
+
+  const clearedAll = () => {
+    setRows([]);
+    setToast('Toutes les inscriptions ont été supprimées de la base.');
   };
 
   return (
@@ -108,6 +140,15 @@ export default function Dashboard({ onExpired, onLogout }) {
             </span>
           </a>
           <div className="admin-header__actions">
+            <button
+              type="button"
+              className="btn btn--small btn--danger-outline"
+              onClick={() => setShowClearModal(true)}
+              title="Vider toute la base de données"
+              disabled={all.length === 0}
+            >
+              <Trash2 size={16} aria-hidden="true" /> <span className="hide-xs">Vider la base</span>
+            </button>
             <a className="btn btn--small btn--ghost hide-sm" href="/" target="_blank" rel="noopener">
               <ExternalLink size={16} aria-hidden="true" /> Voir le site
             </a>
@@ -121,7 +162,7 @@ export default function Dashboard({ onExpired, onLogout }) {
       <main className="admin container">
         <div className="admin__head">
           <div>
-            <h1 className="admin__title">Inscriptions</h1>
+            <h1 className="admin__title">Inscriptions au Festival 2027</h1>
             <p className="admin__sub">{EVENT.title} — {EVENT.dateLabel}</p>
           </div>
           <p className="admin__updated" aria-live="polite">
@@ -150,9 +191,10 @@ export default function Dashboard({ onExpired, onLogout }) {
           </div>
         ) : rows !== null && (
           <>
+            {/* Statistiques générales */}
             <section className="stats" aria-label="Chiffres clés">
               <Stat icon={Users} label="Total Inscrits" value={all.length} note={`dont ${todayCount} aujourd’hui`} />
-              <Stat icon={Trophy} label="Football" value={sportCount('football')} note={`${all.filter((r) => r.footballType === 'equipe').length} équipes`} />
+              <Stat icon={Trophy} label="Football" value={sportCount('football')} note={`${footballTeams.length} équipes • ${footballIndiv.length} solos`} />
               <Stat icon={Disc} label="Tennis de table" value={sportCount('ping-pong')} />
               <Stat icon={Feather} label="Badminton" value={sportCount('badminton')} />
               <Stat icon={Trophy} label="Échecs" value={sportCount('echecs')} />
@@ -167,6 +209,7 @@ export default function Dashboard({ onExpired, onLogout }) {
               />
             </section>
 
+            {/* Répartition par classe */}
             {classes.length > 0 && (
               <section className="card panel" aria-labelledby="by-class-title">
                 <div className="panel__head">
@@ -199,19 +242,116 @@ export default function Dashboard({ onExpired, onLogout }) {
               </section>
             )}
 
-            <section className="card panel" aria-labelledby="list-title">
-              <div className="panel__head panel__head--row">
-                <h2 id="list-title">
-                  Liste des inscrits <span className="count-pill">{filtered ? `${visible.length} / ${all.length}` : all.length}</span>
-                </h2>
+            {/* Navigation par Catégorie de Sport */}
+            <section className="card panel" aria-labelledby="cat-nav-title">
+              <div className="panel__head">
+                <h2 id="cat-nav-title">Catégories par discipline</h2>
+                <p>Consultez les inscrits séparés par sport et gérez les équipes de football.</p>
               </div>
 
+              <nav className="sport-tabs" aria-label="Catégories par discipline">
+                <button
+                  type="button"
+                  className={`sport-tab ${category === 'all' ? 'sport-tab--active' : ''}`}
+                  onClick={() => { setCategory('all'); setFootballSubTab('all'); }}
+                >
+                  <span className="sport-tab__icon">🌟</span>
+                  <span className="sport-tab__title">Toutes les disciplines</span>
+                  <span className="sport-tab__count">{all.length}</span>
+                </button>
+
+                <button
+                  type="button"
+                  className={`sport-tab ${category === 'football' ? 'sport-tab--active' : ''}`}
+                  onClick={() => setCategory('football')}
+                >
+                  <span className="sport-tab__icon">⚽</span>
+                  <span className="sport-tab__title">Football</span>
+                  <span className="sport-tab__badge-wrap">
+                    <span className="sport-tab__count">{footballAll.length}</span>
+                    {footballTeams.length > 0 && <span className="sport-tab__subcount">{footballTeams.length} éq.</span>}
+                  </span>
+                </button>
+
+                {SPORT_OPTIONS.filter((o) => o.value !== 'football').map((o) => (
+                  <button
+                    key={o.value}
+                    type="button"
+                    className={`sport-tab ${category === o.value ? 'sport-tab--active' : ''}`}
+                    onClick={() => setCategory(o.value)}
+                  >
+                    <span className="sport-tab__icon">{SPORT_ICONS[o.value] || '🏅'}</span>
+                    <span className="sport-tab__title">{o.label}</span>
+                    <span className="sport-tab__count">{sportCount(o.value)}</span>
+                  </button>
+                ))}
+              </nav>
+
+              {/* En-tête informatif de la catégorie active */}
+              {category === 'football' ? (
+                <div className="cat-header">
+                  <div className="cat-header__info">
+                    <span className="cat-header__icon" aria-hidden="true">⚽</span>
+                    <div>
+                      <h3 className="cat-header__title">Tournoi de Football (دورة كرة القدم)</h3>
+                      <p className="cat-header__sub">Compétition en équipes de 5 à 8 joueurs</p>
+                    </div>
+                  </div>
+                  <div className="cat-header__badges">
+                    <span className="cat-badge cat-badge--teams">🏆 {footballTeams.length} équipe{footballTeams.length > 1 ? 's' : ''} formée{footballTeams.length > 1 ? 's' : ''}</span>
+                    <span className="cat-badge cat-badge--indiv">👤 {footballIndiv.length} en individuel (en attente)</span>
+                    <span className="cat-badge">👥 {footballAll.length} participants total</span>
+                  </div>
+                </div>
+              ) : activeSportObj ? (
+                <div className="cat-header">
+                  <div className="cat-header__info">
+                    <span className="cat-header__icon" aria-hidden="true">{SPORT_ICONS[category] || '🏅'}</span>
+                    <div>
+                      <h3 className="cat-header__title">{activeSportObj.label} ({activeSportObj.arabic})</h3>
+                      <p className="cat-header__sub">Liste des étudiants inscrits à cette discipline</p>
+                    </div>
+                  </div>
+                  <div className="cat-header__badges">
+                    <span className="cat-badge">👥 {visible.length} participant{visible.length > 1 ? 's' : ''}</span>
+                  </div>
+                </div>
+              ) : null}
+
+              {/* Sous-onglets Football pour séparer Équipes et Individuels */}
+              {category === 'football' && (
+                <div className="football-sub-nav" role="tablist" aria-label="Filtre football">
+                  <button
+                    type="button"
+                    className={`football-sub-btn ${footballSubTab === 'all' ? 'football-sub-btn--active' : ''}`}
+                    onClick={() => setFootballSubTab('all')}
+                  >
+                    Tout afficher ({footballAll.length})
+                  </button>
+                  <button
+                    type="button"
+                    className={`football-sub-btn ${footballSubTab === 'teams' ? 'football-sub-btn--active' : ''}`}
+                    onClick={() => setFootballSubTab('teams')}
+                  >
+                    🏆 Équipes formées ({footballTeams.length})
+                  </button>
+                  <button
+                    type="button"
+                    className={`football-sub-btn ${footballSubTab === 'indiv' ? 'football-sub-btn--active' : ''}`}
+                    onClick={() => setFootballSubTab('indiv')}
+                  >
+                    👤 Inscriptions individuelles ({footballIndiv.length})
+                  </button>
+                </div>
+              )}
+
+              {/* Barre d'outils de recherche, filtres et export */}
               <div className="toolbar">
                 <label className="toolbar__search">
                   <Search size={18} aria-hidden="true" />
                   <span className="sr-only">Rechercher</span>
                   <input
-                    type="search" placeholder="Nom, téléphone, classe, sport, équipe…" value={search}
+                    type="search" placeholder="Nom, téléphone, classe, équipe…" value={search}
                     onChange={(e) => setSearch(e.target.value)} enterKeyHint="search"
                   />
                 </label>
@@ -221,16 +361,6 @@ export default function Dashboard({ onExpired, onLogout }) {
                   <select value={classFilter} onChange={(e) => setClassFilter(e.target.value)}>
                     <option value="">Toutes les classes</option>
                     {classes.map((c) => <option key={c.key} value={c.key}>{c.label} ({c.count})</option>)}
-                  </select>
-                </label>
-                <label className="toolbar__select">
-                  <Trophy size={16} aria-hidden="true" />
-                  <span className="sr-only">Filtrer par discipline</span>
-                  <select value={sportFilter} onChange={(e) => setSportFilter(e.target.value)}>
-                    <option value="">Toutes les disciplines</option>
-                    {Object.entries(SPORT_FILTERS).map(([k, f]) => (
-                      <option key={k} value={k}>{f.label} ({sportCount(k)})</option>
-                    ))}
                   </select>
                 </label>
                 <label className="toolbar__select">
@@ -260,9 +390,9 @@ export default function Dashboard({ onExpired, onLogout }) {
                       Classe : {activeClassLabel} <X size={14} aria-label="Retirer le filtre" />
                     </button>
                   )}
-                  {activeSportLabel && (
-                    <button type="button" className="tag" onClick={() => setSportFilter('')}>
-                      Sport : {activeSportLabel} <X size={14} aria-label="Retirer le filtre" />
+                  {category === 'football' && footballSubTab !== 'all' && (
+                    <button type="button" className="tag" onClick={() => setFootballSubTab('all')}>
+                      Affichage : {footballSubTab === 'teams' ? 'Équipes' : 'Individuels'} <X size={14} aria-label="Retirer le filtre" />
                     </button>
                   )}
                   {search && (
@@ -273,108 +403,186 @@ export default function Dashboard({ onExpired, onLogout }) {
                 </div>
               )}
 
+              {/* AFFICHAGE SPÉCIFIQUE : Équipes de Football en cartes dédiées */}
+              {category === 'football' && (footballSubTab === 'teams' || (footballSubTab === 'all' && !search && !classFilter)) && footballTeams.length > 0 && (
+                <div className="football-teams-section">
+                  <h3 className="section__subtitle" style={{ margin: '16px 0 8px', fontSize: '1.1rem', color: 'var(--navy-900)' }}>
+                    🏆 Liste des Équipes de Football ({footballTeams.length})
+                  </h3>
+                  <div className="teams-grid">
+                    {footballTeams.map((team) => {
+                      const membersList = team.equipeMembres ? team.equipeMembres.split(',').map((s) => s.trim()).filter(Boolean) : [];
+                      const totalPlayers = membersList.length + 1;
+                      return (
+                        <article className="team-admin-card" key={team.id}>
+                          <div className="team-admin-card__head">
+                            <div className="team-admin-card__title-box">
+                              <h4 className="team-admin-card__name">⚽ {team.equipeNom || 'Équipe sans nom'}</h4>
+                              <span className="team-admin-card__count-badge">{totalPlayers} joueurs ({membersList.length >= 4 && totalPlayers <= 8 ? 'Complet' : `${totalPlayers}/8`})</span>
+                            </div>
+                            <button
+                              type="button"
+                              className="icon-btn"
+                              onClick={() => setToDelete(team)}
+                              title={`Supprimer l’équipe ${team.equipeNom}`}
+                              aria-label={`Supprimer l’équipe ${team.equipeNom}`}
+                            >
+                              <Trash2 size={18} aria-hidden="true" />
+                            </button>
+                          </div>
+
+                          <div className="team-captain-info">
+                            <div className="team-captain-info__head">
+                              <span className="team-captain-tag">Capitaine (déclarant)</span>
+                              <a className="phone" href={`tel:${team.telephone.replace(/\s/g, '')}`}>{team.telephone}</a>
+                            </div>
+                            <span className="team-captain-name">{team.prenom} {team.nom}</span>
+                            <div className="team-captain-details">
+                              <span className="class-tag">{team.classe}</span>
+                              {team.chambre ? <span className="room-tag"><BedDouble size={12} aria-hidden="true" /> {team.chambre}</span> : <span className="muted">Hors foyer</span>}
+                            </div>
+                          </div>
+
+                          <div className="team-roster-box">
+                            <span className="team-roster-box__title">Composition de l’équipe ({totalPlayers} joueurs) :</span>
+                            <div className="team-roster-pills">
+                              <span className="roster-pill roster-pill--captain" style={{ background: 'var(--gold-100)', borderColor: '#f6dc9a', fontWeight: '700' }}>
+                                <span className="roster-pill__num">1</span> {team.prenom} {team.nom} (Capitaine)
+                              </span>
+                              {membersList.map((m, idx) => (
+                                <span className="roster-pill" key={idx}>
+                                  <span className="roster-pill__num">{idx + 2}</span> {m}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+
+                          <div className="team-admin-card__foot">
+                            <span>Inscrit le {formatDateTime(team.createdAt)}</span>
+                            <a className="btn btn--small btn--ghost" href={`tel:${team.telephone.replace(/\s/g, '')}`}>
+                              <Phone size={14} aria-hidden="true" /> Appeler
+                            </a>
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* TABLEAU / LISTE DES INSCRITS */}
               {visible.length === 0 ? (
                 <div className="empty">
                   <Inbox size={34} aria-hidden="true" />
-                  <p>{all.length === 0 ? 'Aucune inscription pour le moment.' : 'Aucun inscrit ne correspond à votre recherche.'}</p>
+                  <p>{all.length === 0 ? 'Aucune inscription pour le moment.' : 'Aucun inscrit ne correspond à votre filtre.'}</p>
                   {filtered && (
-                    <button type="button" className="btn btn--small btn--ghost" onClick={() => { setSearch(''); setClassFilter(''); setSportFilter(''); }}>
+                    <button type="button" className="btn btn--small btn--ghost" onClick={() => { setSearch(''); setClassFilter(''); setFootballSubTab('all'); }}>
                       Réinitialiser les filtres
                     </button>
                   )}
                 </div>
               ) : (
                 <>
-                  <div className="table-wrap">
-                    <table className="table">
-                      <thead>
-                        <tr>
-                          <th scope="col">N°</th>
-                          <th scope="col">Nom</th>
-                          <th scope="col">Prénom</th>
-                          <th scope="col">Téléphone</th>
-                          <th scope="col">Classe</th>
-                          <th scope="col">Chambre</th>
-                          <th scope="col">Discipline(s)</th>
-                          <th scope="col">Football / Équipe</th>
-                          <th scope="col">Inscription</th>
-                          <th scope="col"><span className="sr-only">Actions</span></th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {visible.map((r) => (
-                          <tr key={r.id}>
-                            <td className="num">{r.rank}</td>
-                            <td className="strong">{r.nom}</td>
-                            <td>{r.prenom}</td>
-                            <td><a className="phone" href={`tel:${r.telephone.replace(/\s/g, '')}`}>{r.telephone}</a></td>
-                            <td><span className="class-tag">{r.classe}</span></td>
-                            <td>{r.chambre ? <span className="room-tag">{r.chambre}</span> : <span className="muted">Hors foyer</span>}</td>
-                            <td><SportTag sport={r.sport} /></td>
-                            <td>
-                              {parseSports(r.sport).includes('football') ? (
-                                r.footballType === 'equipe' ? (
-                                  <div className="team-cell">
-                                    <strong className="team-cell__name">⚽ {r.equipeNom || 'Équipe'}</strong>
-                                    {r.equipeMembres && (
-                                      <small className="team-cell__members" title={r.equipeMembres}>
-                                        {r.equipeMembres}
-                                      </small>
-                                    )}
-                                  </div>
-                                ) : (
-                                  <span className="badge-indiv">Individuel</span>
-                                )
-                              ) : (
-                                <span className="muted">—</span>
-                              )}
-                            </td>
-                            <td className="muted">{formatDateTime(r.createdAt)}</td>
-                            <td className="actions">
-                              <button type="button" className="icon-btn" onClick={() => setToDelete(r)} aria-label={`Supprimer l’inscription de ${r.prenom} ${r.nom}`}>
-                                <Trash2 size={17} aria-hidden="true" />
-                              </button>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                  {category === 'football' && footballSubTab === 'teams' ? null : (
+                    <>
+                      {category === 'football' && (
+                        <h3 className="section__subtitle" style={{ margin: '20px 0 10px', fontSize: '1.1rem', color: 'var(--navy-900)' }}>
+                          {footballSubTab === 'indiv' ? `👤 Joueurs de Football en Individuel (${visible.length})` : `📋 Vue globale du Football (${visible.length})`}
+                        </h3>
+                      )}
 
-                  <ul className="cards">
-                    {visible.map((r) => (
-                      <li className="reg-card" key={r.id}>
-                        <div className="reg-card__top">
-                          <span className="reg-card__rank">#{r.rank}</span>
-                          <div className="reg-card__name">
-                            <strong>{r.nom}</strong> {r.prenom}
-                          </div>
-                          <button type="button" className="icon-btn" onClick={() => setToDelete(r)} aria-label={`Supprimer l’inscription de ${r.prenom} ${r.nom}`}>
-                            <Trash2 size={18} aria-hidden="true" />
-                          </button>
-                        </div>
-                        <div className="reg-card__meta">
-                          <span className="class-tag">{r.classe}</span>
-                          {r.chambre ? <span className="room-tag"><BedDouble size={13} aria-hidden="true" /> {r.chambre}</span> : <span className="muted">Hors foyer</span>}
-                          <SportTag sport={r.sport} />
-                          {parseSports(r.sport).includes('football') && (
-                            <span className="reg-card__football">
-                              {r.footballType === 'equipe' ? `⚽ Équipe : ${r.equipeNom || ''}` : '⚽ Individuel'}
-                            </span>
-                          )}
-                          <span className="muted">{formatDateTime(r.createdAt)}</span>
-                        </div>
-                        {r.footballType === 'equipe' && r.equipeMembres && (
-                          <p className="reg-card__teammates">
-                            <strong>Membres :</strong> {r.equipeMembres}
-                          </p>
-                        )}
-                        <a className="reg-card__call" href={`tel:${r.telephone.replace(/\s/g, '')}`}>
-                          <Phone size={16} aria-hidden="true" /> {r.telephone}
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
+                      <div className="table-wrap">
+                        <table className="table">
+                          <thead>
+                            <tr>
+                              <th scope="col">N°</th>
+                              <th scope="col">Nom</th>
+                              <th scope="col">Prénom</th>
+                              <th scope="col">Téléphone</th>
+                              <th scope="col">Classe</th>
+                              <th scope="col">Chambre</th>
+                              {category === 'all' && <th scope="col">Discipline(s)</th>}
+                              <th scope="col">Football / Équipe</th>
+                              <th scope="col">Inscription</th>
+                              <th scope="col"><span className="sr-only">Actions</span></th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {visible.map((r, i) => (
+                              <tr key={r.id}>
+                                <td className="num">{i + 1}</td>
+                                <td className="strong">{r.nom}</td>
+                                <td>{r.prenom}</td>
+                                <td><a className="phone" href={`tel:${r.telephone.replace(/\s/g, '')}`}>{r.telephone}</a></td>
+                                <td><span className="class-tag">{r.classe}</span></td>
+                                <td>{r.chambre ? <span className="room-tag">{r.chambre}</span> : <span className="muted">Hors foyer</span>}</td>
+                                {category === 'all' && <td><SportTag sport={r.sport} /></td>}
+                                <td>
+                                  {parseSports(r.sport).includes('football') ? (
+                                    r.footballType === 'equipe' ? (
+                                      <div className="team-cell">
+                                        <strong className="team-cell__name">⚽ {r.equipeNom || 'Équipe'}</strong>
+                                        {r.equipeMembres && (
+                                          <small className="team-cell__members" title={r.equipeMembres}>
+                                            Membres : {r.equipeMembres}
+                                          </small>
+                                        )}
+                                      </div>
+                                    ) : (
+                                      <span className="badge-indiv">👤 Solo (sans équipe)</span>
+                                    )
+                                  ) : (
+                                    <span className="muted">—</span>
+                                  )}
+                                </td>
+                                <td className="muted">{formatDateTime(r.createdAt)}</td>
+                                <td className="actions">
+                                  <button type="button" className="icon-btn" onClick={() => setToDelete(r)} aria-label={`Supprimer l’inscription de ${r.prenom} ${r.nom}`}>
+                                    <Trash2 size={17} aria-hidden="true" />
+                                  </button>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+
+                      <ul className="cards">
+                        {visible.map((r, i) => (
+                          <li className="reg-card" key={r.id}>
+                            <div className="reg-card__top">
+                              <span className="reg-card__rank">#{i + 1}</span>
+                              <div className="reg-card__name">
+                                <strong>{r.nom}</strong> {r.prenom}
+                              </div>
+                              <button type="button" className="icon-btn" onClick={() => setToDelete(r)} aria-label={`Supprimer l’inscription de ${r.prenom} ${r.nom}`}>
+                                <Trash2 size={18} aria-hidden="true" />
+                              </button>
+                            </div>
+                            <div className="reg-card__meta">
+                              <span className="class-tag">{r.classe}</span>
+                              {r.chambre ? <span className="room-tag"><BedDouble size={13} aria-hidden="true" /> {r.chambre}</span> : <span className="muted">Hors foyer</span>}
+                              {category === 'all' && <SportTag sport={r.sport} />}
+                              {parseSports(r.sport).includes('football') && (
+                                <span className="reg-card__football">
+                                  {r.footballType === 'equipe' ? `⚽ Équipe : ${r.equipeNom || ''}` : '⚽ Solo (sans équipe)'}
+                                </span>
+                              )}
+                              <span className="muted">{formatDateTime(r.createdAt)}</span>
+                            </div>
+                            {r.footballType === 'equipe' && r.equipeMembres && (
+                              <p className="reg-card__teammates">
+                                <strong>Membres :</strong> {r.equipeMembres}
+                              </p>
+                            )}
+                            <a className="reg-card__call" href={`tel:${r.telephone.replace(/\s/g, '')}`}>
+                              <Phone size={16} aria-hidden="true" /> {r.telephone}
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    </>
+                  )}
                 </>
               )}
             </section>
@@ -382,8 +590,15 @@ export default function Dashboard({ onExpired, onLogout }) {
         )}
       </main>
 
-      <PrintSheet rows={[...visible].sort(SORTS.nom.fn)} classLabel={activeClassLabel} sportLabel={activeSportLabel} />
+      <PrintSheet rows={[...visible].sort(SORTS.nom.fn)} classLabel={activeClassLabel} sportLabel={activeSportObj?.label} />
       <ConfirmDelete row={toDelete} onClose={() => setToDelete(null)} onDeleted={removed} onExpired={onExpired} />
+      <ConfirmClearAll
+        open={showClearModal}
+        count={all.length}
+        onClose={() => setShowClearModal(false)}
+        onCleared={clearedAll}
+        onExpired={onExpired}
+      />
       {toast && <div className="toast" role="status">{toast}</div>}
     </>
   );
@@ -462,6 +677,12 @@ function ConfirmDelete({ row, onClose, onDeleted, onExpired }) {
             <strong>{row.prenom} {row.nom}</strong> — {row.classe}
             <br />
             {row.telephone}
+            {row.footballType === 'equipe' && (
+              <>
+                <br />
+                <strong style={{ color: 'var(--navy-800)' }}>Équipe : {row.equipeNom}</strong>
+              </>
+            )}
           </p>
           <p className="muted">Cette action est définitive.</p>
           {error && <p className="field__error" role="alert"><CircleAlert size={15} aria-hidden="true" /> {error}</p>}
@@ -469,6 +690,65 @@ function ConfirmDelete({ row, onClose, onDeleted, onExpired }) {
             <button type="button" className="btn btn--ghost" onClick={onClose} disabled={busy} autoFocus>Annuler</button>
             <button type="button" className="btn btn--danger" onClick={confirm} disabled={busy}>
               {busy ? <LoaderCircle className="spin" size={18} aria-hidden="true" /> : <Trash2 size={18} aria-hidden="true" />} Supprimer
+            </button>
+          </div>
+        </div>
+      )}
+    </dialog>
+  );
+}
+
+function ConfirmClearAll({ open, count, onClose, onCleared, onExpired }) {
+  const ref = useRef(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    if (open && !dialog.open) {
+      setError(null);
+      dialog.showModal();
+    } else if (!open && dialog.open) {
+      dialog.close();
+    }
+  }, [open]);
+
+  const confirm = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await api.clearAll();
+      onCleared();
+      onClose();
+    } catch (err) {
+      if (err.status === 401) {
+        onClose();
+        return onExpired(err.message);
+      }
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <dialog ref={ref} className="dialog" onClose={onClose} onCancel={(e) => busy && e.preventDefault()} aria-labelledby="clear-dialog-title">
+      {open && (
+        <div className="dialog__body">
+          <span className="dialog__icon" aria-hidden="true"><Trash2 size={24} /></span>
+          <h2 id="clear-dialog-title">Vider la base de données ?</h2>
+          <p>
+            Vous êtes sur le point de supprimer <strong>l’intégralité des {count} inscriptions</strong> (participants et équipes).
+          </p>
+          <div className="field__error-notice">
+            ⚠️ <strong>Attention :</strong> Cette action est irréversible. Toutes les équipes et inscriptions seront définitivement effacées.
+          </div>
+          {error && <p className="field__error" role="alert"><CircleAlert size={15} aria-hidden="true" /> {error}</p>}
+          <div className="dialog__actions">
+            <button type="button" className="btn btn--ghost" onClick={onClose} disabled={busy} autoFocus>Annuler</button>
+            <button type="button" className="btn btn--danger" onClick={confirm} disabled={busy}>
+              {busy ? <LoaderCircle className="spin" size={18} aria-hidden="true" /> : <Trash2 size={18} aria-hidden="true" />} Tout supprimer
             </button>
           </div>
         </div>
