@@ -3,52 +3,71 @@
 // Module pur : également importé par l'API (dossier api/).
 
 export const EVENT = {
-  organizer: 'Service Socio-Culturel de l’IPEST',
+  organizer: 'Service Socio-Culturel et Sportif de l’IPEST',
   institution: 'Institut Préparatoire aux Études Scientifiques et Techniques',
   institutionShort: 'IPEST',
-  title: 'Journée Porte Ouverte Ping Pong, Badminton et Fitness',
-  kicker: 'Journée porte ouverte',
-  sports: ['Ping Pong', 'Badminton', 'et Fitness'],
-  slogan: 'Jouez • Partagez • Dépassez-vous !',
-  dateLabel: 'Mercredi 11 novembre 2026',
-  timeLabel: 'L’après-midi',
-  venue: 'Salle de sport de l’IPEST',
-  venueIn: 'à la salle de sport de l’IPEST',
-  equipment: 'Raquettes, volants, balles',
+  title: 'المهرجان الثقافي والرياضي — دورة 2027',
+  frenchTitle: 'Festival Culturel et Sportif — Session 2027',
+  kicker: 'المهرجان الثقافي والرياضي',
+  edition: 'دورة 2027',
+  sports: ['Football', 'Tennis de table', 'Échecs', 'Musique', 'Arts plastiques & Dessin', 'Badminton'],
+  slogan: 'مسابقات في شتى المجالات • Compétitions dans divers domaines',
+  dateLabel: 'Du 02 janvier au 05 mars 2027',
+  datesArabic: 'من 02 جانفي إلى 05 مارس 2027',
+  timeLabel: 'Ouvert aux étudiants de l’IPEST et des établissements voisins',
+  venue: 'Institut Préparatoire aux Études Scientifiques et Techniques (IPEST)',
+  venueIn: 'à l’IPEST',
+  equipment: 'Certificats, prix et médailles décernés aux lauréats',
+  contacts: 'Bureau : 71 740 048 · Mobiles : 20 785 018 / 97 300 822',
 };
 
 export const PERKS = [
-  { icon: 'paddle', label: 'Matériel fourni', detail: '(raquettes, volants, balles)' },
-  { icon: 'party', label: 'Ambiance festive' },
-  { icon: 'key', label: 'Inscription obligatoire' },
+  { icon: 'trophy', label: 'Prix & Médailles', detail: 'Certificats, prix et médailles pour les lauréats' },
+  { icon: 'users', label: 'Ouvert à tous', detail: 'Étudiants de l’IPEST et des établissements voisins' },
+  { icon: 'key', label: 'Inscription obligatoire', detail: 'Formulaire individuel ou d’équipe' },
 ];
 
-// Sports proposés dans le formulaire (plusieurs choix possibles).
-// En base : valeurs séparées par des virgules, dans cet ordre (ex. « ping-pong,fitness »).
+// Sports & disciplines proposés dans le formulaire (plusieurs choix possibles).
+// En base : valeurs séparées par des virgules (ex. « football,ping-pong »).
 export const SPORT_OPTIONS = [
-  { value: 'ping-pong', label: 'Ping Pong' },
-  { value: 'badminton', label: 'Badminton' },
-  { value: 'fitness', label: 'Fitness' },
+  { value: 'football', label: 'Football', arabic: 'كرة القدم' },
+  { value: 'ping-pong', label: 'Tennis de table', arabic: 'تنس الطاولة' },
+  { value: 'echecs', label: 'Échecs', arabic: 'الشطرنج' },
+  { value: 'musique', label: 'Musique', arabic: 'الموسيقى' },
+  { value: 'arts', label: 'Arts & Dessin', arabic: 'فنون الرسم' },
+  { value: 'badminton', label: 'Badminton', arabic: 'الريشة الطائرة' },
 ];
+
+const SPORT_LABELS_MAP = {
+  football: 'Football',
+  'ping-pong': 'Tennis de table',
+  echecs: 'Échecs',
+  musique: 'Musique',
+  arts: 'Arts & Dessin',
+  badminton: 'Badminton',
+  fitness: 'Fitness', // rétrocompatibilité
+};
+
 export const parseSports = (stored) =>
-  SPORT_OPTIONS.map((o) => o.value).filter((v) => String(stored ?? '').split(',').includes(v));
+  String(stored ?? '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+
 export const sportsLabel = (stored) =>
-  parseSports(stored).map((v) => SPORT_OPTIONS.find((o) => o.value === v).label).join(', ');
+  parseSports(stored)
+    .map((v) => SPORT_LABELS_MAP[v] || SPORT_OPTIONS.find((o) => o.value === v)?.label || v)
+    .join(', ');
 
 // Affiche officielle (dans /public).
-export const POSTER_SRC = '/affiche-ping-pong-badminton.jpg';
+export const POSTER_SRC = '/affiche-festival-sportif-culturel-2027.jpg';
 
-// Fin du compte à rebours : mardi 10 novembre 2026 à minuit (heure de Tunis, UTC+1).
-// « Minuit le 10 » = fin de la journée du 10, soit le 11 novembre à 00:00.
-// Simple incitation à s'inscrire vite : les inscriptions restent ouvertes après cette date.
-export const DEADLINE_ISO = '2026-11-11T00:00:00+01:00';
-export const DEADLINE_LABEL = 'Mardi 10 novembre 2026 à minuit';
+// Début du festival : 02 janvier 2027 à 00:00 (heure de Tunis, UTC+1).
+export const DEADLINE_ISO = '2027-01-02T00:00:00+01:00';
+export const DEADLINE_LABEL = 'Samedi 02 janvier 2027 à minuit';
 
 // Liste des classes proposées dans un menu déroulant.
-// Vide : le champ « Classe » est une saisie libre.
-// Renseignée (ex. ['…', '…']) : menu déroulant + option « Autre (préciser) ».
 export const CLASS_OPTIONS = [];
 
-// Chemin d'un logo officiel placé dans /public (ex. '/logo-ipest.png').
-// Laisser null pour afficher le monogramme typographique.
+// Chemin du logo officiel placé dans /public
 export const LOGO_SRC = '/logo-ipest.png';

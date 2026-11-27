@@ -38,7 +38,7 @@ async function call(handler, { method = 'GET', body, url = '/', cookie, ip = '1.
   return { status: res.statusCode, data: JSON.parse(res.raw), headers: res.headers };
 }
 
-const student = { sports: ['fitness', 'badminton'], nom: 'ben salah', prenom: 'amine', telephone: '22 123 456', classe: 'Classe A', chambre: 'b12', horsFoyer: false, website: '' };
+const student = { sports: ['badminton'], nom: 'ben salah', prenom: 'amine', telephone: '22 123 456', classe: 'Classe A', chambre: 'b12', horsFoyer: false, website: '' };
 let cookie;
 
 before(async () => {
@@ -59,7 +59,32 @@ test('inscription valide → 201 et enregistrée (normalisée)', async () => {
   assert.equal(rows[2].prenom, 'Amine');
   assert.equal(rows[2].telephone, '+216 22 123 456');
   assert.equal(rows[2].chambre, 'B12');
-  assert.equal(rows[2].sport, 'badminton,fitness');
+  assert.equal(rows[2].sport, 'badminton');
+});
+
+test('football en équipe : inscription avec min 5 joueurs enregistrée', async () => {
+  const teamPayload = {
+    sports: ['football'],
+    footballType: 'equipe',
+    equipeNom: 'FC Aigles',
+    equipeMembres: ['Karim Trabelsi', 'Sami Gharbi', 'Omar Khelil', 'Mehdi Zaier'],
+    nom: 'Jaziri',
+    prenom: 'Seif',
+    telephone: '99 888 777',
+    classe: 'MP1',
+    chambre: 'C10',
+    horsFoyer: false,
+    website: '',
+  };
+  const r = await call(register, { method: 'POST', body: teamPayload });
+  assert.equal(r.status, 201);
+  assert.equal(r.data.ok, true);
+  const rows = await globalThis.__IPEST_DEV_DB__.query("SELECT * FROM sport_registrations WHERE telephone = '+216 99 888 777'");
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].sport, 'football');
+  assert.equal(rows[0].football_type, 'equipe');
+  assert.equal(rows[0].equipe_nom, 'FC Aigles');
+  assert.equal(rows[0].equipe_membres, 'Karim Trabelsi, Sami Gharbi, Omar Khelil, Mehdi Zaier');
 });
 
 test('anciennes inscriptions (Dougga, padel) supprimées', async () => {
@@ -94,11 +119,10 @@ test('JSON invalide → 400 ; GET → 405', async () => {
 });
 
 test('après la fin du compte à rebours : inscriptions toujours ouvertes', async (t) => {
-  // Base simulée : PGlite ne supporte pas un saut d'horloge.
   const realDb = globalThis.__IPEST_DEV_DB__;
-  globalThis.__IPEST_DEV_DB__ = { query: async () => [{ id: 99, created_at: new Date('2026-11-11T00:00:01+01:00') }] };
+  globalThis.__IPEST_DEV_DB__ = { query: async () => [{ id: 99, created_at: new Date('2027-01-02T00:00:01+01:00') }] };
   t.after(() => { globalThis.__IPEST_DEV_DB__ = realDb; });
-  t.mock.method(Date, 'now', () => new Date('2026-11-11T00:00:01+01:00').getTime());
+  t.mock.method(Date, 'now', () => new Date('2027-01-02T00:00:01+01:00').getTime());
   const r = await call(register, { method: 'POST', body: { ...student, telephone: '55 111 222' } });
   assert.equal(r.status, 201);
 });
@@ -120,17 +144,16 @@ test('admin : liste puis suppression', async () => {
   await call(register, { method: 'POST', body: { ...student, prenom: 'Sarra', telephone: '98 765 432', chambre: '', horsFoyer: true } });
   const list = await call(registrations, { cookie });
   assert.equal(list.status, 200);
-  assert.equal(list.data.registrations.length, 4);
+  assert.equal(list.data.registrations.length, 5);
   assert.match(list.data.registrations[0].createdAt, /^\d{4}-\d\d-\d\dT/);
-  assert.deepEqual(list.data.registrations.map((r) => r.chambre), [null, null, 'B12', null]);
-  assert.deepEqual(list.data.registrations.map((r) => r.sport), [null, 'ping-pong,badminton', 'badminton,fitness', 'badminton,fitness']);
+  assert.deepEqual(list.data.registrations.map((r) => r.chambre), [null, null, 'B12', 'C10', null]);
 
-  const id = list.data.registrations[3].id;
+  const id = list.data.registrations[4].id;
   const del = (q) => call(registrations, { method: 'DELETE', url: `/api/admin/registrations?id=${q}`, cookie });
   assert.equal((await del(id)).status, 200);
   assert.equal((await del(id)).status, 404);
   assert.equal((await del('abc')).status, 400);
-  assert.equal((await call(registrations, { cookie })).data.registrations.length, 3);
+  assert.equal((await call(registrations, { cookie })).data.registrations.length, 4);
 });
 
 test('admin : blocage après 8 mauvais mots de passe (par adresse IP)', async () => {

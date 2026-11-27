@@ -7,8 +7,9 @@ export const OTHER_CLASS = '__other__';
 const NAME_RE = /^\p{L}[\p{L}\p{M}' .-]*$/u;
 const CLASS_RE = /^[\p{L}\p{N}][\p{L}\p{M}\p{N}' .()/+-]*$/u;
 const ROOM_RE = /^[\p{L}\p{N}][\p{L}\p{N} ./-]*$/u;
+const TEAM_NAME_RE = /^[\p{L}\p{N}][\p{L}\p{M}\p{N}' ._/-]*$/u;
 
-const collapse = (s) => String(s ?? '').trim().replace(/\s+/g, ' ');
+export const collapse = (s) => String(s ?? '').trim().replace(/\s+/g, ' ');
 
 /**
  * Normalise un numéro tunisien. Accepte : 8 chiffres, +216, 00216 ou 216,
@@ -57,15 +58,71 @@ function roomError(value, horsFoyer) {
 }
 
 const SPORT_VALUES = SPORT_OPTIONS.map((o) => o.value);
+const ALLOWED_SPORTS = [...SPORT_VALUES, 'fitness'];
 
 function sportError(sports) {
-  if (!Array.isArray(sports) || !sports.length) return 'Veuillez choisir au moins un sport : ping-pong, badminton ou fitness.';
-  if (!sports.every((s) => SPORT_VALUES.includes(s))) return 'Sport invalide.';
+  if (!Array.isArray(sports) || !sports.length) return 'Veuillez choisir au moins une discipline.';
+  if (!sports.every((s) => ALLOWED_SPORTS.includes(s))) return 'Discipline invalide.';
   return undefined;
 }
 
-/** Sports choisis, sans doublon, dans l'ordre de SPORT_OPTIONS (« ping-pong,fitness »). */
-export const formatSports = (sports) => SPORT_VALUES.filter((v) => sports.includes(v)).join(',');
+/** Sports choisis, sans doublon, dans l'ordre de SPORT_OPTIONS (« football,ping-pong »). */
+export const formatSports = (sports) => {
+  const list = Array.isArray(sports) ? sports : [];
+  const known = SPORT_VALUES.filter((v) => list.includes(v));
+  const extra = list.filter((v) => !SPORT_VALUES.includes(v) && v === 'fitness');
+  return [...known, ...extra].join(',');
+};
+
+/** Validation spécifique au football (individuel ou équipe avec min 5 et max 8 joueurs). */
+function footballErrors(sports, footballType, equipeNom, equipeMembres) {
+  if (!Array.isArray(sports) || !sports.includes('football')) return {};
+  const errors = {};
+
+  if (!footballType || !['indiv', 'equipe'].includes(footballType)) {
+    errors.footballType = 'Veuillez préciser votre modalité de participation au football (individuel ou en équipe).';
+    return errors;
+  }
+
+  if (footballType === 'equipe') {
+    const nom = collapse(equipeNom);
+    if (!nom) {
+      errors.equipeNom = 'Veuillez indiquer le nom de votre équipe de football.';
+    } else if (nom.length < 2) {
+      errors.equipeNom = 'Le nom de l’équipe est trop court.';
+    } else if (nom.length > 60) {
+      errors.equipeNom = 'Le nom de l’équipe ne doit pas dépasser 60 caractères.';
+    } else if (!TEAM_NAME_RE.test(nom)) {
+      errors.equipeNom = 'Le nom de l’équipe contient des caractères non autorisés.';
+    }
+
+    // Dans le formulaire, l'inscrit est le joueur 1 (capitaine).
+    // Les membres fournis correspondent aux coéquipiers (au moins 4 coéquipiers pour faire 5 au total, au plus 7 pour faire 8 au total).
+    // Ou si un tableau de tous les membres est fourni (5 à 8 éléments) :
+    let list = [];
+    if (Array.isArray(equipeMembres)) {
+      list = equipeMembres.map(collapse).filter(Boolean);
+    } else if (typeof equipeMembres === 'string' && equipeMembres.trim()) {
+      list = equipeMembres.split(/[\n,;]+/).map(collapse).filter(Boolean);
+    }
+
+    if (list.length < 4) {
+      errors.equipeMembres = 'Une équipe doit comporter entre 5 et 8 joueurs au total (vous + au moins 4 coéquipiers).';
+    } else if (list.length > 8) {
+      errors.equipeMembres = 'Une équipe ne peut pas dépasser 8 joueurs au total.';
+    } else {
+      // Vérifier que chaque nom de joueur est valide
+      for (const m of list) {
+        if (m.length < 2 || !NAME_RE.test(m)) {
+          errors.equipeMembres = `Le nom de joueur « ${m} » est invalide (lettres, espaces et tirets uniquement).`;
+          break;
+        }
+      }
+    }
+  }
+
+  return errors;
+}
 
 /** Chambre en majuscules (« b12 » → « B12 ») ; null = étudiant non logé au foyer. */
 export const formatChambre = (s, horsFoyer) => (horsFoyer ? null : collapse(s).toLocaleUpperCase('fr'));
@@ -74,10 +131,14 @@ export const formatChambre = (s, horsFoyer) => (horsFoyer ? null : collapse(s).t
 export const formatClasse = (s) => collapse(s).toLocaleUpperCase('fr');
 
 /** Validation des champs, une fois la classe déterminée. */
-export function validateFields({ sports, nom, prenom, telephone, classe, chambre, horsFoyer }) {
+export function validateFields({ sports, footballType, equipeNom, equipeMembres, nom, prenom, telephone, classe, chambre, horsFoyer }) {
   const errors = {};
   const e0 = sportError(sports);
   if (e0) errors.sport = e0;
+
+  const fbErrors = footballErrors(sports, footballType, equipeNom, equipeMembres);
+  Object.assign(errors, fbErrors);
+
   const e1 = nameError(nom, 'nom');
   const e2 = nameError(prenom, 'prénom');
   if (e1) errors.nom = e1;
@@ -114,8 +175,15 @@ export function validateRegistration(values) {
 }
 
 export function buildPayload(values) {
+  const isFootball = Array.isArray(values.sports) && values.sports.includes('football');
+  const isTeam = isFootball && values.footballType === 'equipe';
   return {
-    sports: values.sports,
+    sports: values.sports || [],
+    footballType: isFootball ? values.footballType : null,
+    equipeNom: isTeam ? collapse(values.equipeNom) : null,
+    equipeMembres: isTeam
+      ? (Array.isArray(values.equipeMembres) ? values.equipeMembres : []).map(collapse).filter(Boolean)
+      : [],
     nom: collapse(values.nom),
     prenom: collapse(values.prenom),
     telephone: values.telephone,
@@ -133,14 +201,36 @@ export function sanitizeRegistration(body) {
   const input = body && typeof body === 'object' ? body : {};
   const str = (k) => (typeof input[k] === 'string' ? input[k] : '');
   const raw = {
-    sports: Array.isArray(input.sports) ? input.sports : [], nom: str('nom'), prenom: str('prenom'), telephone: str('telephone'), classe: str('classe'),
-    chambre: str('chambre'), horsFoyer: input.horsFoyer === true,
+    sports: Array.isArray(input.sports) ? input.sports : [],
+    footballType: input.footballType ? String(input.footballType) : null,
+    equipeNom: input.equipeNom ? String(input.equipeNom) : null,
+    equipeMembres: Array.isArray(input.equipeMembres)
+      ? input.equipeMembres
+      : typeof input.equipeMembres === 'string'
+        ? input.equipeMembres.split(/[\n,;]+/)
+        : [],
+    nom: str('nom'),
+    prenom: str('prenom'),
+    telephone: str('telephone'),
+    classe: str('classe'),
+    chambre: str('chambre'),
+    horsFoyer: input.horsFoyer === true,
   };
   const errors = validateFields(raw);
   if (Object.keys(errors).length) return { errors };
+
+  const isFootball = raw.sports.includes('football');
+  const isTeam = isFootball && raw.footballType === 'equipe';
+  const cleanMembres = isTeam
+    ? raw.equipeMembres.map(collapse).filter(Boolean).map(formatPrenom).join(', ')
+    : null;
+
   return {
     data: {
       sport: formatSports(raw.sports),
+      footballType: isFootball ? raw.footballType : null,
+      equipeNom: isTeam ? collapse(raw.equipeNom) : null,
+      equipeMembres: cleanMembres,
       nom: formatNom(raw.nom),
       prenom: formatPrenom(raw.prenom),
       telephone: normalizeTunisianPhone(raw.telephone),

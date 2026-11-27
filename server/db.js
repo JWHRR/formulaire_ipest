@@ -21,9 +21,11 @@ const SCHEMA = [
      chambre TEXT,
      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
    )`,
-  // Choix du sport, ajouté après l'ouverture des inscriptions : les inscriptions
-  // déjà reçues sont conservées (sport vide = non précisé).
+  // Choix du sport et détails football
   `ALTER TABLE ${TABLE} ADD COLUMN IF NOT EXISTS sport TEXT`,
+  `ALTER TABLE ${TABLE} ADD COLUMN IF NOT EXISTS football_type TEXT`,
+  `ALTER TABLE ${TABLE} ADD COLUMN IF NOT EXISTS equipe_nom TEXT`,
+  `ALTER TABLE ${TABLE} ADD COLUMN IF NOT EXISTS equipe_membres TEXT`,
   // Ancien choix « Les deux » (avant l'ajout du fitness) = ping-pong + badminton.
   `UPDATE ${TABLE} SET sport = 'ping-pong,badminton' WHERE sport = 'les-deux'`,
   `CREATE UNIQUE INDEX IF NOT EXISTS ${TABLE}_telephone_key ON ${TABLE} (telephone)`,

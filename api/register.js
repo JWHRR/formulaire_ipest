@@ -13,18 +13,28 @@ export default route(['POST'], async (req, res) => {
   }
 
   const rows = await query(
-    `INSERT INTO ${TABLE} (nom, prenom, telephone, classe, chambre, sport)
-     VALUES ($1, $2, $3, $4, $5, $6)
+    `INSERT INTO ${TABLE} (nom, prenom, telephone, classe, chambre, sport, football_type, equipe_nom, equipe_membres)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
      ON CONFLICT (telephone) DO NOTHING
      RETURNING id, created_at`,
-    [data.nom, data.prenom, data.telephone, data.classe, data.chambre, data.sport],
+    [
+      data.nom,
+      data.prenom,
+      data.telephone,
+      data.classe,
+      data.chambre,
+      data.sport,
+      data.footballType || null,
+      data.equipeNom || null,
+      data.equipeMembres || null,
+    ],
   );
 
   if (!rows.length) {
     return send(res, 409, {
       ok: false,
       code: 'duplicate',
-      error: 'Ce numéro de téléphone est déjà inscrit. Contactez le Service Socio-Culturel en cas d\u2019erreur.',
+      error: 'Ce numéro de téléphone est déjà inscrit. Contactez l’organisation en cas d’erreur.',
       fields: { telephone: 'Ce numéro est déjà inscrit.' },
     });
   }

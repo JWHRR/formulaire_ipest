@@ -1,21 +1,33 @@
 import { useRef, useState } from 'react';
 import {
-  BedDouble, CircleAlert, CircleCheckBig, GraduationCap, IdCard, LoaderCircle, Phone, RefreshCw, Send, User,
+  BedDouble, CircleAlert, CircleCheckBig, GraduationCap, IdCard, LoaderCircle, Phone, RefreshCw, Send, Trash2, User, Users,
 } from 'lucide-react';
 import { CLASS_OPTIONS, EVENT, SPORT_OPTIONS } from '../config.js';
 import { OTHER_CLASS, buildPayload, normalizeTunisianPhone, validateRegistration } from '../lib/validation.js';
 import { submitRegistration } from '../lib/submit.js';
 import Countdown from './Countdown.jsx';
 import Field from './Field.jsx';
-import { Dumbbell, Paddle, Shuttlecock } from './SportArt.jsx';
+import { ChessKnight, MusicNotes, Paddle, PaletteArt, Shuttlecock, SoccerBall } from './SportArt.jsx';
 import Reveal from './Reveal.jsx';
 
 const WITH_SELECT = CLASS_OPTIONS.length > 0;
+const INITIAL_TEAMMATES = ['', '', '', '']; // 4 coéquipiers + 1 capitaine = 5 joueurs minimum
 const EMPTY = {
-  sports: [], nom: '', prenom: '', telephone: '', classe: '', classeAutre: '', chambre: '', horsFoyer: false,
-  website: '', withSelect: WITH_SELECT,
+  sports: [],
+  footballType: '', // 'indiv' | 'equipe'
+  equipeNom: '',
+  equipeMembres: INITIAL_TEAMMATES,
+  nom: '',
+  prenom: '',
+  telephone: '',
+  classe: '',
+  classeAutre: '',
+  chambre: '',
+  horsFoyer: false,
+  website: '',
+  withSelect: WITH_SELECT,
 };
-const FIELD_ORDER = ['sport', 'nom', 'prenom', 'telephone', 'classe', 'classeAutre', 'chambre'];
+const FIELD_ORDER = ['sport', 'footballType', 'equipeNom', 'equipeMembres', 'nom', 'prenom', 'telephone', 'classe', 'classeAutre', 'chambre'];
 
 export default function Registration({ countdown }) {
   const [values, setValues] = useState(EMPTY);
@@ -28,9 +40,66 @@ export default function Registration({ countdown }) {
   const successRef = useRef(null);
 
   const toggleSport = (value) => (e) => {
-    const sports = e.target.checked ? [...values.sports, value] : values.sports.filter((s) => s !== value);
-    setValues({ ...values, sports });
-    if (touched.sport || errors.sport) setErrors((prev) => ({ ...prev, sport: validateRegistration({ ...values, sports }).sport }));
+    const isAdding = e.target.checked;
+    const sports = isAdding ? [...values.sports, value] : values.sports.filter((s) => s !== value);
+    const next = { ...values, sports };
+    if (!sports.includes('football')) {
+      next.footballType = '';
+      next.equipeNom = '';
+      next.equipeMembres = INITIAL_TEAMMATES;
+    }
+    setValues(next);
+    if (touched.sport || errors.sport) {
+      const checked = validateRegistration(next);
+      setErrors((prev) => ({
+        ...prev,
+        sport: checked.sport,
+        ...(sports.includes('football') ? {} : { footballType: undefined, equipeNom: undefined, equipeMembres: undefined }),
+      }));
+    }
+  };
+
+  const selectFootballType = (type) => {
+    const next = { ...values, footballType: type };
+    if (type !== 'equipe') {
+      next.equipeNom = '';
+      next.equipeMembres = INITIAL_TEAMMATES;
+    }
+    setValues(next);
+    setTouched((t) => ({ ...t, footballType: true }));
+    const errs = validateRegistration(next);
+    setErrors((prev) => ({
+      ...prev,
+      footballType: errs.footballType,
+      ...(type === 'indiv' ? { equipeNom: undefined, equipeMembres: undefined } : {}),
+    }));
+  };
+
+  const updateTeammate = (idx, text) => {
+    const list = [...values.equipeMembres];
+    list[idx] = text;
+    const next = { ...values, equipeMembres: list };
+    setValues(next);
+    if (touched.equipeMembres || errors.equipeMembres) {
+      setErrors((prev) => ({ ...prev, equipeMembres: validateRegistration(next).equipeMembres }));
+    }
+  };
+
+  const addTeammate = () => {
+    if (values.equipeMembres.length >= 7) return; // 1 capitaine + 7 coéquipiers = 8 max
+    const list = [...values.equipeMembres, ''];
+    const next = { ...values, equipeMembres: list };
+    setValues(next);
+  };
+
+  const removeTeammate = (idx) => {
+    if (values.equipeMembres.length <= 4) return; // 1 capitaine + 4 coéquipiers = 5 min
+    const list = values.equipeMembres.filter((_, i) => i !== idx);
+    const next = { ...values, equipeMembres: list };
+    setValues(next);
+    if (touched.equipeMembres || errors.equipeMembres) {
+      setErrors((prev) => ({ ...prev, equipeMembres: validateRegistration(next).equipeMembres }));
+    }
   };
 
   const update = (name) => (e) => {
@@ -55,7 +124,10 @@ export default function Registration({ countdown }) {
     }
   };
 
-  const focusField = (name) => formRef.current?.querySelector(`[name="${name}"]`)?.focus();
+  const focusField = (name) => {
+    const el = formRef.current?.querySelector(`[name="${name}"]`) || formRef.current?.querySelector(`.team-player__input`);
+    el?.focus();
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -105,6 +177,9 @@ export default function Registration({ countdown }) {
   const err = (name) => touched[name] && errors[name];
   const common = (name) => ({ id: name, name, value: values[name], onChange: update(name), onBlur: blur(name), disabled: submitting });
 
+  const isFootballSelected = values.sports.includes('football');
+  const totalTeamPlayers = values.equipeMembres.length + 1;
+
   return (
     <section className="section registration" id="inscription" aria-labelledby="registration-title">
       <div className="container registration__grid">
@@ -112,12 +187,13 @@ export default function Registration({ countdown }) {
           <p className="eyebrow eyebrow--light">Inscription</p>
           <h2 id="registration-title" className="section__title section__title--light">Réservez votre place</h2>
           <p className="registration__lead">
-            Quelques informations suffisent pour réserver votre place à la {EVENT.title} du {EVENT.dateLabel.toLowerCase()}.
+            Remplissez ce formulaire pour participer aux compétitions du {EVENT.title}.
+            Participation ouverte aux étudiants de l’IPEST et des établissements voisins !
           </p>
           <Countdown countdown={countdown} />
           <p className="registration__note">
-            Tous les champs sont obligatoires. Vos informations sont utilisées uniquement par le Service
-            Socio-Culturel pour l’organisation de cette journée.
+            Tous les champs sont obligatoires. Les certificats, trophées et médailles seront décernés aux lauréats
+            à l’issue du festival.
           </p>
         </Reveal>
 
@@ -127,10 +203,10 @@ export default function Registration({ countdown }) {
               <span className="success__icon" aria-hidden="true"><CircleCheckBig size={40} /></span>
               <h3>Inscription enregistrée !</h3>
               <p>
-                Merci pour votre inscription à la {EVENT.title}. Votre réponse a bien été prise en compte.
-                Rendez-vous le {EVENT.dateLabel.toLowerCase()} {EVENT.venueIn} !
+                Félicitations ! Votre inscription au {EVENT.title} ({EVENT.dateLabel.toLowerCase()}) a bien été prise en compte.
+                Rendez-vous à l’IPEST pour les compétitions !
               </p>
-              <button type="button" className="btn btn--ghost" onClick={reset}>Inscrire une autre personne</button>
+              <button type="button" className="btn btn--ghost" onClick={reset}>Inscrire une autre personne ou équipe</button>
             </div>
           ) : (
             <form ref={formRef} className="form" onSubmit={handleSubmit} noValidate aria-busy={submitting}>
@@ -139,23 +215,28 @@ export default function Registration({ countdown }) {
                 <p>{EVENT.title} — {EVENT.dateLabel}</p>
               </div>
 
+              {/* Choix des disciplines */}
               <fieldset className={`sport-choice ${err('sport') ? 'sport-choice--error' : ''}`}
                 aria-describedby={err('sport') ? 'sport-error' : undefined}>
                 <legend className="field__label">
-                  Quels sports voulez-vous pratiquer ?<span className="field__req" aria-hidden="true"> *</span>
+                  Quelles disciplines voulez-vous pratiquer ?<span className="field__req" aria-hidden="true"> *</span>
                 </legend>
-                <p className="field__hint sport-choice__hint">Vous pouvez en choisir plusieurs.</p>
+                <p className="field__hint sport-choice__hint">Vous pouvez sélectionner une ou plusieurs disciplines.</p>
                 <div className="sport-choice__options">
                   {SPORT_OPTIONS.map((o) => (
                     <label className="sport-option" key={o.value}>
                       <input type="checkbox" name="sport" value={o.value} checked={values.sports.includes(o.value)}
                         onChange={toggleSport(o.value)} disabled={submitting} aria-invalid={err('sport') ? true : undefined} />
                       <span className="sport-option__art" aria-hidden="true">
+                        {o.value === 'football' && <SoccerBall className="sport-option__ball" />}
                         {o.value === 'ping-pong' && <Paddle className="sport-option__paddle" />}
+                        {o.value === 'echecs' && <ChessKnight className="sport-option__chess" />}
+                        {o.value === 'musique' && <MusicNotes className="sport-option__music" />}
+                        {o.value === 'arts' && <PaletteArt className="sport-option__arts" />}
                         {o.value === 'badminton' && <Shuttlecock className="sport-option__shuttle" />}
-                        {o.value === 'fitness' && <Dumbbell className="sport-option__dumbbell" />}
                       </span>
                       <span className="sport-option__label">{o.label}</span>
+                      <span className="sport-option__arabic" dir="rtl">{o.arabic}</span>
                     </label>
                   ))}
                 </div>
@@ -166,6 +247,142 @@ export default function Registration({ countdown }) {
                 )}
               </fieldset>
 
+              {/* Si Football est coché : Choix individuel ou en équipe (5 à 8 joueurs) */}
+              {isFootballSelected && (
+                <div className={`football-section ${err('footballType') ? 'football-section--error' : ''}`}>
+                  <div className="football-section__head">
+                    <span className="football-section__badge">⚽ Tournoi de Football</span>
+                    <h4>Modalité de participation au Football<span className="field__req" aria-hidden="true"> *</span></h4>
+                    <p className="field__hint">Souhaitez-vous vous inscrire seul(e) ou avec une équipe déjà formée ?</p>
+                  </div>
+
+                  <div className="football-modes" role="radiogroup" aria-label="Modalité de participation au football">
+                    <button
+                      type="button"
+                      className={`football-mode-btn ${values.footballType === 'indiv' ? 'football-mode-btn--active' : ''}`}
+                      onClick={() => selectFootballType('indiv')}
+                      disabled={submitting}
+                      aria-pressed={values.footballType === 'indiv'}
+                    >
+                      <span className="football-mode-btn__icon">👤</span>
+                      <span className="football-mode-btn__title">Individuel</span>
+                      <span className="football-mode-btn__desc">Je m'inscris seul(e) — l'organisation m'intégrera dans une équipe</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      className={`football-mode-btn ${values.footballType === 'equipe' ? 'football-mode-btn--active' : ''}`}
+                      onClick={() => selectFootballType('equipe')}
+                      disabled={submitting}
+                      aria-pressed={values.footballType === 'equipe'}
+                    >
+                      <span className="football-mode-btn__icon"><Users size={22} /></span>
+                      <span className="football-mode-btn__title">En équipe (5 à 8 joueurs)</span>
+                      <span className="football-mode-btn__desc">Je constitue mon équipe (min 5, max 8 joueurs avec moi)</span>
+                    </button>
+                  </div>
+
+                  {err('footballType') && (
+                    <p className="field__error">
+                      <CircleAlert size={15} aria-hidden="true" /> {errors.footballType}
+                    </p>
+                  )}
+
+                  {/* Détails de l'équipe : nom et liste des 5 à 8 joueurs */}
+                  {values.footballType === 'equipe' && (
+                    <div className="team-card">
+                      <Field id="equipeNom" label="Nom de l’équipe de football" required icon={Users} error={err('equipeNom')}>
+                        {(a11y) => (
+                          <input
+                            {...common('equipeNom')}
+                            {...a11y}
+                            type="text"
+                            placeholder="Ex. : FC IPEST, Les Lions, etc."
+                            maxLength={60}
+                            enterKeyHint="next"
+                          />
+                        )}
+                      </Field>
+
+                      <div className="team-roster">
+                        <div className="team-roster__header">
+                          <div>
+                            <span className="team-roster__title">Composition de l’équipe</span>
+                            <p className="team-roster__sub">
+                              Minimum 5 joueurs et maximum 8 joueurs au total (vous inclus en tant que capitaine).
+                            </p>
+                          </div>
+                          <span className={`team-roster__count ${totalTeamPlayers >= 5 && totalTeamPlayers <= 8 ? 'team-roster__count--valid' : ''}`}>
+                            {totalTeamPlayers} / 8 joueurs
+                          </span>
+                        </div>
+
+                        {/* Joueur 1 = Capitaine (l'utilisateur qui s'inscrit) */}
+                        <div className="captain-row">
+                          <span className="player-index">Joueur 1</span>
+                          <div className="captain-row__data">
+                            <strong>{values.nom || values.prenom ? `${values.nom.toUpperCase()} ${values.prenom}` : 'Vous (Capitaine)'}</strong>
+                            <span className="captain-tag">Capitaine (déclarant)</span>
+                          </div>
+                        </div>
+
+                        {/* Coéquipiers (Joueurs 2 à N) */}
+                        <div className="teammates-list">
+                          {values.equipeMembres.map((teammateName, idx) => (
+                            <div className="teammate-row" key={idx}>
+                              <span className="player-index">Joueur {idx + 2}</span>
+                              <input
+                                type="text"
+                                className="teammate-input"
+                                placeholder={`Nom & prénom du coéquipier ${idx + 2} *`}
+                                value={teammateName}
+                                onChange={(e) => updateTeammate(idx, e.target.value)}
+                                onBlur={() => {
+                                  setTouched((t) => ({ ...t, equipeMembres: true }));
+                                  setErrors((prev) => ({ ...prev, equipeMembres: validateRegistration(values).equipeMembres }));
+                                }}
+                                disabled={submitting}
+                                maxLength={60}
+                              />
+                              {values.equipeMembres.length > 4 && (
+                                <button
+                                  type="button"
+                                  className="teammate-remove-btn"
+                                  onClick={() => removeTeammate(idx)}
+                                  disabled={submitting}
+                                  title="Supprimer ce joueur"
+                                  aria-label={`Supprimer le joueur ${idx + 2}`}
+                                >
+                                  <Trash2 size={16} />
+                                </button>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+
+                        {err('equipeMembres') && (
+                          <p className="field__error">
+                            <CircleAlert size={15} aria-hidden="true" /> {errors.equipeMembres}
+                          </p>
+                        )}
+
+                        {values.equipeMembres.length < 7 && (
+                          <button
+                            type="button"
+                            className="btn btn--small btn--outline team-add-btn"
+                            onClick={addTeammate}
+                            disabled={submitting}
+                          >
+                            + Ajouter un joueur ({totalTeamPlayers + 1}e joueur sur 8 max)
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Coordonnées du participant / Capitaine */}
               <div className="form__row">
                 <Field id="nom" label="Nom" required icon={User} error={err('nom')}>
                   {(a11y) => (
@@ -182,7 +399,7 @@ export default function Registration({ countdown }) {
               </div>
 
               <Field id="telephone" label="Numéro de téléphone" required icon={Phone}
-                hint="Numéro tunisien à 8 chiffres, avec ou sans +216." error={err('telephone')}>
+                hint="Numéro tunisien à 8 chiffres, avec ou sans +216." error={err('telephone')}>
                 {(a11y) => (
                   <input {...common('telephone')} {...a11y} type="tel" autoComplete="tel" inputMode="tel"
                     maxLength={20} placeholder="XX XXX XXX" enterKeyHint="next" />
@@ -191,7 +408,7 @@ export default function Registration({ countdown }) {
 
               {WITH_SELECT ? (
                 <>
-                  <Field id="classe" label="Classe" required icon={GraduationCap} error={err('classe')}>
+                  <Field id="classe" label="Classe / Institution" required icon={GraduationCap} error={err('classe')}>
                     {(a11y) => (
                       <select {...common('classe')} {...a11y}>
                         <option value="" disabled>Sélectionnez votre classe</option>
@@ -201,20 +418,20 @@ export default function Registration({ countdown }) {
                     )}
                   </Field>
                   {values.classe === OTHER_CLASS && (
-                    <Field id="classeAutre" label="Précisez votre classe" required error={err('classeAutre')}>
+                    <Field id="classeAutre" label="Précisez votre classe ou établissement" required error={err('classeAutre')}>
                       {(a11y) => (
                         <input {...common('classeAutre')} {...a11y} type="text" maxLength={40}
-                          placeholder="Votre classe" enterKeyHint="send" />
+                          placeholder="Votre classe ou établissement" enterKeyHint="send" />
                       )}
                     </Field>
                   )}
                 </>
               ) : (
-                <Field id="classe" label="Classe" required icon={GraduationCap}
-                  hint="Indiquez votre classe telle qu’elle figure sur votre emploi du temps." error={err('classe')}>
+                <Field id="classe" label="Classe / Établissement" required icon={GraduationCap}
+                  hint="Indiquez votre classe à l’IPEST ou le nom de votre établissement d’enseignement supérieur." error={err('classe')}>
                   {(a11y) => (
                     <input {...common('classe')} {...a11y} type="text" autoCapitalize="characters" autoComplete="off"
-                      maxLength={40} placeholder="Votre classe" enterKeyHint="send" />
+                      maxLength={40} placeholder="Ex. : MP1, PC2, INSAT..." enterKeyHint="send" />
                   )}
                 </Field>
               )}

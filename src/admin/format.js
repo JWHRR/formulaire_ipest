@@ -34,16 +34,21 @@ export function groupByClass(rows) {
 }
 
 /** Filtre par sport : un inscrit à plusieurs sports apparaît dans chacun. */
-export const SPORT_FILTERS = Object.fromEntries(
-  SPORT_OPTIONS.map((o) => [o.value, { label: o.label, test: (r) => parseSports(r.sport).includes(o.value) }]),
-);
+export const SPORT_FILTERS = Object.fromEntries([
+  ...SPORT_OPTIONS.map((o) => [o.value, { label: o.label, test: (r) => parseSports(r.sport).includes(o.value) }]),
+  // rétrocompatibilité
+  ['fitness', { label: 'Fitness', test: (r) => parseSports(r.sport).includes('fitness') }],
+]);
+
 export const sportText = (r) => sportsLabel(r.sport) || 'Non précisé';
 
 export function matchesSearch(r, q) {
   const query = fold(q).trim();
   if (!query) return true;
   const digits = query.replace(/\D/g, '');
-  const hay = fold(`${r.nom} ${r.prenom} ${r.prenom} ${r.nom} ${r.classe} ${r.telephone} ${r.chambre ?? ''} ${sportsLabel(r.sport)}`);
+  const hay = fold(
+    `${r.nom} ${r.prenom} ${r.prenom} ${r.nom} ${r.classe} ${r.telephone} ${r.chambre ?? ''} ${sportsLabel(r.sport)} ${r.equipeNom ?? ''} ${r.equipeMembres ?? ''} ${r.footballType ?? ''}`,
+  );
   if (query.split(/\s+/).every((word) => hay.includes(word))) return true;
   return digits.length >= 3 && r.telephone.replace(/\D/g, '').includes(digits);
 }
@@ -65,9 +70,21 @@ const text = (v) => quote(/^[=+\-@\t\r]/.test(String(v ?? '')) ? `'${v}` : Strin
 const phone = (v) => quote(`="${String(v).replace(/[^+\d ]/g, '')}"`);
 
 export function toCsv(rows) {
-  const header = ['N°', 'Nom', 'Prénom', 'Téléphone', 'Classe', 'Chambre (foyer)', 'Sport', 'Date d’inscription'];
+  const header = ['N°', 'Nom', 'Prénom', 'Téléphone', 'Classe', 'Chambre (foyer)', 'Sport', 'Football (Modalité)', 'Nom Équipe', 'Membres Équipe', 'Date d’inscription'];
   const lines = rows.map((r) =>
-    [String(r.rank), text(r.nom), text(r.prenom), phone(r.telephone), text(r.classe), text(r.chambre || 'Hors foyer'), sportText(r), formatDateTime(r.createdAt)].join(';'),
+    [
+      String(r.rank),
+      text(r.nom),
+      text(r.prenom),
+      phone(r.telephone),
+      text(r.classe),
+      text(r.chambre || 'Hors foyer'),
+      sportText(r),
+      text(r.footballType === 'equipe' ? 'En équipe' : r.footballType === 'indiv' ? 'Individuel' : '—'),
+      text(r.equipeNom || '—'),
+      text(r.equipeMembres || '—'),
+      formatDateTime(r.createdAt),
+    ].join(';'),
   );
   return '\uFEFF' + [header.join(';'), ...lines].join('\r\n') + '\r\n';
 }

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowUpDown, BedDouble, CircleAlert, Disc, Download, Dumbbell, ExternalLink, Feather, Filter, Hourglass, Inbox,
-  LoaderCircle, LogOut, Phone, Printer, RefreshCw, Search, Trash2, Trophy, Users, X,
+  ArrowUpDown, BedDouble, CircleAlert, Disc, Download, ExternalLink, Feather, Filter, Hourglass, Inbox,
+  LoaderCircle, LogOut, Music, Palette, Phone, Printer, RefreshCw, Search, Trash2, Trophy, Users, X,
 } from 'lucide-react';
 import { DEADLINE_ISO, EVENT, LOGO_SRC, SPORT_OPTIONS, parseSports } from '../config.js';
 import { useCountdown } from '../lib/useCountdown.js';
@@ -63,14 +63,14 @@ export default function Dashboard({ onExpired, onLogout }) {
   const today = tunisDay(new Date());
   const todayCount = all.filter((r) => tunisDay(r.createdAt) === today).length;
   const foyerCount = all.filter((r) => r.chambre).length;
-  const sportCount = (k) => all.filter(SPORT_FILTERS[k].test).length;
+  const sportCount = (k) => all.filter((r) => SPORT_FILTERS[k]?.test(r)).length;
 
   const visible = useMemo(
     () =>
       all
         .filter((r) =>
           (!classFilter || classKey(r.classe) === classFilter)
-          && (!sportFilter || SPORT_FILTERS[sportFilter].test(r))
+          && (!sportFilter || SPORT_FILTERS[sportFilter]?.test(r))
           && matchesSearch(r, search))
         .sort(SORTS[sort].fn),
     [all, classFilter, sportFilter, search, sort],
@@ -84,7 +84,7 @@ export default function Dashboard({ onExpired, onLogout }) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `inscrits-${sportFilter || 'porte-ouverte'}-${today}${activeClassLabel ? `-${classKey(activeClassLabel)}` : ''}.csv`;
+    a.download = `inscrits-${sportFilter || 'festival-2027'}-${today}${activeClassLabel ? `-${classKey(activeClassLabel)}` : ''}.csv`;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -151,15 +151,18 @@ export default function Dashboard({ onExpired, onLogout }) {
         ) : rows !== null && (
           <>
             <section className="stats" aria-label="Chiffres clés">
-              <Stat icon={Users} label="Inscrits" value={all.length} note={`dont ${todayCount} aujourd’hui`} />
-              <Stat icon={Disc} label="Ping Pong" value={sportCount('ping-pong')} />
+              <Stat icon={Users} label="Total Inscrits" value={all.length} note={`dont ${todayCount} aujourd’hui`} />
+              <Stat icon={Trophy} label="Football" value={sportCount('football')} note={`${all.filter((r) => r.footballType === 'equipe').length} équipes`} />
+              <Stat icon={Disc} label="Tennis de table" value={sportCount('ping-pong')} />
               <Stat icon={Feather} label="Badminton" value={sportCount('badminton')} />
-              <Stat icon={Dumbbell} label="Fitness" value={sportCount('fitness')} />
+              <Stat icon={Trophy} label="Échecs" value={sportCount('echecs')} />
+              <Stat icon={Music} label="Musique" value={sportCount('musique')} />
+              <Stat icon={Palette} label="Arts & Dessin" value={sportCount('arts')} />
               <Stat icon={BedDouble} label="Au foyer" value={foyerCount} />
               <Stat
                 icon={Hourglass}
-                label={countdown.closed ? 'Compte à rebours' : 'Fin du compte à rebours'}
-                value={countdown.closed ? 'Terminé' : countdown.days > 0 ? `${countdown.days} j ${countdown.hours} h` : `${countdown.hours} h ${countdown.minutes} min`}
+                label={countdown.closed ? 'Compte à rebours' : 'Début du festival'}
+                value={countdown.closed ? 'En cours' : countdown.days > 0 ? `${countdown.days} j ${countdown.hours} h` : `${countdown.hours} h ${countdown.minutes} min`}
                 tone={countdown.closed ? 'muted' : undefined}
               />
             </section>
@@ -208,7 +211,7 @@ export default function Dashboard({ onExpired, onLogout }) {
                   <Search size={18} aria-hidden="true" />
                   <span className="sr-only">Rechercher</span>
                   <input
-                    type="search" placeholder="Nom, téléphone, classe, sport…" value={search}
+                    type="search" placeholder="Nom, téléphone, classe, sport, équipe…" value={search}
                     onChange={(e) => setSearch(e.target.value)} enterKeyHint="search"
                   />
                 </label>
@@ -222,9 +225,9 @@ export default function Dashboard({ onExpired, onLogout }) {
                 </label>
                 <label className="toolbar__select">
                   <Trophy size={16} aria-hidden="true" />
-                  <span className="sr-only">Filtrer par sport</span>
+                  <span className="sr-only">Filtrer par discipline</span>
                   <select value={sportFilter} onChange={(e) => setSportFilter(e.target.value)}>
-                    <option value="">Tous les sports</option>
+                    <option value="">Toutes les disciplines</option>
                     {Object.entries(SPORT_FILTERS).map(([k, f]) => (
                       <option key={k} value={k}>{f.label} ({sportCount(k)})</option>
                     ))}
@@ -292,7 +295,8 @@ export default function Dashboard({ onExpired, onLogout }) {
                           <th scope="col">Téléphone</th>
                           <th scope="col">Classe</th>
                           <th scope="col">Chambre</th>
-                          <th scope="col">Sport</th>
+                          <th scope="col">Discipline(s)</th>
+                          <th scope="col">Football / Équipe</th>
                           <th scope="col">Inscription</th>
                           <th scope="col"><span className="sr-only">Actions</span></th>
                         </tr>
@@ -307,6 +311,24 @@ export default function Dashboard({ onExpired, onLogout }) {
                             <td><span className="class-tag">{r.classe}</span></td>
                             <td>{r.chambre ? <span className="room-tag">{r.chambre}</span> : <span className="muted">Hors foyer</span>}</td>
                             <td><SportTag sport={r.sport} /></td>
+                            <td>
+                              {parseSports(r.sport).includes('football') ? (
+                                r.footballType === 'equipe' ? (
+                                  <div className="team-cell">
+                                    <strong className="team-cell__name">⚽ {r.equipeNom || 'Équipe'}</strong>
+                                    {r.equipeMembres && (
+                                      <small className="team-cell__members" title={r.equipeMembres}>
+                                        {r.equipeMembres}
+                                      </small>
+                                    )}
+                                  </div>
+                                ) : (
+                                  <span className="badge-indiv">Individuel</span>
+                                )
+                              ) : (
+                                <span className="muted">—</span>
+                              )}
+                            </td>
                             <td className="muted">{formatDateTime(r.createdAt)}</td>
                             <td className="actions">
                               <button type="button" className="icon-btn" onClick={() => setToDelete(r)} aria-label={`Supprimer l’inscription de ${r.prenom} ${r.nom}`}>
@@ -335,8 +357,18 @@ export default function Dashboard({ onExpired, onLogout }) {
                           <span className="class-tag">{r.classe}</span>
                           {r.chambre ? <span className="room-tag"><BedDouble size={13} aria-hidden="true" /> {r.chambre}</span> : <span className="muted">Hors foyer</span>}
                           <SportTag sport={r.sport} />
+                          {parseSports(r.sport).includes('football') && (
+                            <span className="reg-card__football">
+                              {r.footballType === 'equipe' ? `⚽ Équipe : ${r.equipeNom || ''}` : '⚽ Individuel'}
+                            </span>
+                          )}
                           <span className="muted">{formatDateTime(r.createdAt)}</span>
                         </div>
+                        {r.footballType === 'equipe' && r.equipeMembres && (
+                          <p className="reg-card__teammates">
+                            <strong>Membres :</strong> {r.equipeMembres}
+                          </p>
+                        )}
                         <a className="reg-card__call" href={`tel:${r.telephone.replace(/\s/g, '')}`}>
                           <Phone size={16} aria-hidden="true" /> {r.telephone}
                         </a>
@@ -374,7 +406,9 @@ function SportTag({ sport }) {
   return (
     <span className="sport-tags">
       {sports.map((s) => (
-        <span key={s} className={`sport-tag sport-tag--${s}`}>{SPORT_OPTIONS.find((o) => o.value === s).label}</span>
+        <span key={s} className={`sport-tag sport-tag--${s}`}>
+          {SPORT_OPTIONS.find((o) => o.value === s)?.label || s}
+        </span>
       ))}
     </span>
   );
@@ -454,12 +488,26 @@ function PrintSheet({ rows, classLabel, sportLabel }) {
       </p>
       <table>
         <thead>
-          <tr><th>N°</th><th>Nom</th><th>Prénom</th><th>Téléphone</th><th>Classe</th><th>Chambre</th><th>Sport</th><th>Présent</th></tr>
+          <tr><th>N°</th><th>Nom</th><th>Prénom</th><th>Téléphone</th><th>Classe</th><th>Chambre</th><th>Discipline(s)</th><th>Football</th><th>Présent</th></tr>
         </thead>
         <tbody>
           {rows.map((r, i) => (
             <tr key={r.id}>
-              <td>{i + 1}</td><td>{r.nom}</td><td>{r.prenom}</td><td>{r.telephone}</td><td>{r.classe}</td><td>{r.chambre || '—'}</td><td>{sportText(r)}</td><td className="box">☐</td>
+              <td>{i + 1}</td>
+              <td>{r.nom}</td>
+              <td>{r.prenom}</td>
+              <td>{r.telephone}</td>
+              <td>{r.classe}</td>
+              <td>{r.chambre || '—'}</td>
+              <td>{sportText(r)}</td>
+              <td>
+                {r.footballType === 'equipe'
+                  ? `Équipe ${r.equipeNom || ''} (${r.equipeMembres || ''})`
+                  : r.footballType === 'indiv'
+                    ? 'Individuel'
+                    : '—'}
+              </td>
+              <td className="box">☐</td>
             </tr>
           ))}
         </tbody>

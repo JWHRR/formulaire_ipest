@@ -1,7 +1,7 @@
-import { ArrowDown, CalendarDays, ClipboardCheck, Clock, MapPin } from 'lucide-react';
+import { ArrowDown, CalendarDays, ClipboardCheck, MapPin, Trophy } from 'lucide-react';
 import { EVENT } from '../config.js';
 import Countdown from './Countdown.jsx';
-import { Ball, Court, Dumbbell, Paddle, Shuttlecock } from './SportArt.jsx';
+import { ChessKnight, Court, Paddle, PaletteArt, Shuttlecock, SoccerBall } from './SportArt.jsx';
 
 export function scrollToForm(e) {
   e?.preventDefault();
@@ -23,21 +23,20 @@ export default function Hero({ countdown }) {
       <div className="container hero__grid">
         <div className="hero__content">
           <p className="hero__audience">
-            <ClipboardCheck size={18} aria-hidden="true" /> Inscription obligatoire
+            <ClipboardCheck size={18} aria-hidden="true" /> Inscription aux compétitions • دورة 2027
           </p>
 
           <h1 id="hero-title" className="hero__title">
             <span className="hero__kicker">{EVENT.kicker}</span>
-            <span className="hero__sport">{EVENT.sports[0]}</span>
-            <span className="hero__sport hero__sport--alt">{EVENT.sports[1]}</span>
-            <span className="hero__sport hero__sport--alt">{EVENT.sports[2]}</span>
+            <span className="hero__sport">FESTIVAL</span>
+            <span className="hero__sport hero__sport--alt">SPORTIF & CULTUREL</span>
           </h1>
 
           <p className="slash-banner"><span>{EVENT.slogan}</span></p>
 
           <ul className="hero__meta" aria-label="Informations pratiques">
             <li><CalendarDays size={18} aria-hidden="true" /> {EVENT.dateLabel}</li>
-            <li><Clock size={18} aria-hidden="true" /> {EVENT.timeLabel}</li>
+            <li><Trophy size={18} aria-hidden="true" /> {EVENT.timeLabel}</li>
             <li><MapPin size={18} aria-hidden="true" /> {EVENT.venue}</li>
           </ul>
 
@@ -45,7 +44,7 @@ export default function Hero({ countdown }) {
             <a className="btn btn--primary btn--large" href="#inscription" onClick={scrollToForm}>
               Je m’inscris <ArrowDown size={18} aria-hidden="true" />
             </a>
-            <a className="btn btn--outline btn--large" href="#infos">Voir les infos</a>
+            <a className="btn btn--outline btn--large" href="#infos">Découvrir l’affiche & infos</a>
           </div>
 
           <div className="hero__countdown">
@@ -55,10 +54,11 @@ export default function Hero({ countdown }) {
 
         <div className="hero__art" aria-hidden="true">
           <span className="hero__ring" />
+          <SoccerBall className="hero__soccer" />
           <Paddle className="hero__racket" />
           <Shuttlecock className="hero__shuttle" />
-          <Ball className="hero__ball" />
-          <Dumbbell className="hero__dumbbell" />
+          <ChessKnight className="hero__chess" />
+          <PaletteArt className="hero__palette" />
         </div>
       </div>
     </section>

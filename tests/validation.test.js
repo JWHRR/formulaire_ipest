@@ -4,7 +4,21 @@ import {
   OTHER_CLASS, buildPayload, formatNom, formatPrenom, normalizeTunisianPhone, sanitizeRegistration, validateRegistration,
 } from '../src/lib/validation.js';
 
-const valid = { sports: ['ping-pong'], nom: 'Ben Salah', prenom: 'Amine', telephone: '22 123 456', classe: 'Ma classe', classeAutre: '', chambre: 'b12', horsFoyer: false, website: '', withSelect: false };
+const valid = {
+  sports: ['ping-pong'],
+  footballType: '',
+  equipeNom: '',
+  equipeMembres: [],
+  nom: 'Ben Salah',
+  prenom: 'Amine',
+  telephone: '22 123 456',
+  classe: 'Ma classe',
+  classeAutre: '',
+  chambre: 'b12',
+  horsFoyer: false,
+  website: '',
+  withSelect: false,
+};
 
 test('numéros tunisiens acceptés et normalisés', () => {
   for (const n of ['22123456', '+21622123456', '+216 22 123 456', '0021622123456', '216-22-123-456', '(+216) 98.765.432', '71 123 456']) {
@@ -28,15 +42,86 @@ test('tous les champs sont obligatoires', () => {
   assert.deepEqual(Object.keys(e).sort(), ['chambre', 'classe', 'nom', 'prenom', 'sport', 'telephone']);
 });
 
-test('sports : un ou plusieurs parmi ping-pong, badminton, fitness', () => {
-  for (const sports of [['ping-pong'], ['fitness'], ['badminton', 'fitness'], ['fitness', 'ping-pong', 'badminton']]) {
-    assert.equal(validateRegistration({ ...valid, sports }).sport, undefined, sports.join());
+test('sports : disciplines du festival acceptées', () => {
+  for (const sports of [['ping-pong'], ['football'], ['echecs'], ['musique'], ['arts'], ['badminton'], ['football', 'echecs'], ['fitness']]) {
+    const data = sports.includes('football') ? { ...valid, sports, footballType: 'indiv' } : { ...valid, sports };
+    assert.equal(validateRegistration(data).sport, undefined, sports.join());
   }
-  for (const sports of [[], ['tennis'], ['fitness', 'les-deux'], 'fitness', undefined]) {
+  for (const sports of [[], ['rugby'], undefined]) {
     assert.ok(validateRegistration({ ...valid, sports }).sport, String(sports));
   }
   // enregistrés sans doublon, dans un ordre fixe
-  assert.equal(sanitizeRegistration({ ...buildPayload(valid), sports: ['fitness', 'ping-pong', 'fitness'] }).data.sport, 'ping-pong,fitness');
+  assert.equal(
+    sanitizeRegistration({ ...buildPayload(valid), sports: ['badminton', 'ping-pong', 'badminton'] }).data.sport,
+    'ping-pong,badminton',
+  );
+});
+
+test('football : individuel vs en équipe (min 5, max 8 joueurs)', () => {
+  // Football sans choix indiv/equipe -> erreur
+  const e1 = validateRegistration({ ...valid, sports: ['football'], footballType: '' });
+  assert.ok(e1.footballType);
+
+  // Football individuel -> valide
+  const vIndiv = validateRegistration({ ...valid, sports: ['football'], footballType: 'indiv' });
+  assert.equal(vIndiv.footballType, undefined);
+  assert.equal(vIndiv.equipeNom, undefined);
+  assert.equal(vIndiv.equipeMembres, undefined);
+
+  // Football en équipe sans nom d'équipe -> erreur
+  const eTeamNoName = validateRegistration({
+    ...valid,
+    sports: ['football'],
+    footballType: 'equipe',
+    equipeNom: '',
+    equipeMembres: ['Joueur Deux', 'Joueur Trois', 'Joueur Quatre', 'Joueur Cinq'],
+  });
+  assert.ok(eTeamNoName.equipeNom);
+
+  // Football en équipe avec moins de 4 coéquipiers (moins de 5 joueurs au total avec le déclarant) -> erreur
+  const eTeamTooFew = validateRegistration({
+    ...valid,
+    sports: ['football'],
+    footballType: 'equipe',
+    equipeNom: 'Les Aigles',
+    equipeMembres: ['Joueur Deux', 'Joueur Trois'], // seulement 2 coéquipiers = 3 joueurs total
+  });
+  assert.ok(eTeamTooFew.equipeMembres);
+
+  // Football en équipe avec 4 coéquipiers (total 5 joueurs avec le déclarant) -> VALIDE
+  const vTeam5 = validateRegistration({
+    ...valid,
+    sports: ['football'],
+    footballType: 'equipe',
+    equipeNom: 'Les Aigles',
+    equipeMembres: ['Sami Ben Ali', 'Karim Dridi', 'Omar Riahi', 'Mehdi Trabelsi'],
+  });
+  assert.deepEqual(vTeam5, {});
+
+  // Football en équipe avec 7 coéquipiers (total 8 joueurs avec le déclarant) -> VALIDE
+  const vTeam8 = validateRegistration({
+    ...valid,
+    sports: ['football'],
+    footballType: 'equipe',
+    equipeNom: 'Les Phénix',
+    equipeMembres: [
+      'Joueur Deux', 'Joueur Trois', 'Joueur Quatre',
+      'Joueur Cinq', 'Joueur Six', 'Joueur Sept', 'Joueur Huit',
+    ],
+  });
+  assert.deepEqual(vTeam8, {});
+
+  // Football en équipe avec plus de 8 joueurs -> erreur
+  const eTeamTooMany = validateRegistration({
+    ...valid,
+    sports: ['football'],
+    footballType: 'equipe',
+    equipeNom: 'Les Phénix',
+    equipeMembres: [
+      'J2', 'J3', 'J4', 'J5', 'J6', 'J7', 'J8', 'J9', 'J10',
+    ],
+  });
+  assert.ok(eTeamTooMany.equipeMembres);
 });
 
 test('chambre : facultative seulement hors foyer, format contrôlé', () => {
@@ -69,8 +154,30 @@ test('mise en forme des noms', () => {
 
 test('payload et assainissement serveur', () => {
   const p = buildPayload({ ...valid, nom: '  ben  salah ' });
-  assert.deepEqual(p, { sports: ['ping-pong'], nom: 'ben salah', prenom: 'Amine', telephone: '22 123 456', classe: 'Ma classe', chambre: 'b12', horsFoyer: false, website: '' });
-  assert.deepEqual(sanitizeRegistration(p).data, { sport: 'ping-pong', nom: 'BEN SALAH', prenom: 'Amine', telephone: '+216 22 123 456', classe: 'MA CLASSE', chambre: 'B12' });
+  assert.deepEqual(p, {
+    sports: ['ping-pong'],
+    footballType: null,
+    equipeNom: null,
+    equipeMembres: [],
+    nom: 'ben salah',
+    prenom: 'Amine',
+    telephone: '22 123 456',
+    classe: 'Ma classe',
+    chambre: 'b12',
+    horsFoyer: false,
+    website: '',
+  });
+  assert.deepEqual(sanitizeRegistration(p).data, {
+    sport: 'ping-pong',
+    footballType: null,
+    equipeNom: null,
+    equipeMembres: null,
+    nom: 'BEN SALAH',
+    prenom: 'Amine',
+    telephone: '+216 22 123 456',
+    classe: 'MA CLASSE',
+    chambre: 'B12',
+  });
   assert.equal(sanitizeRegistration({ ...p, chambre: 'Z9', horsFoyer: true }).data.chambre, null);
   assert.ok(sanitizeRegistration({ nom: 1, prenom: null }).errors.nom);
   assert.ok(sanitizeRegistration(null).errors);
