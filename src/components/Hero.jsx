@@ -1,4 +1,4 @@
-import { ArrowDown, CalendarDays, ClipboardCheck, MapPin, Trophy } from 'lucide-react';
+import { ArrowDown, ClipboardCheck } from 'lucide-react';
 import { EVENT } from '../config.js';
 import Countdown from './Countdown.jsx';
 import { BoardGamesArt, Court, MusicNotes, Paddle, PaletteArt, Shuttlecock, SoccerBall } from './SportArt.jsx';
@@ -33,12 +33,6 @@ export default function Hero({ countdown }) {
           </h1>
 
           <p className="slash-banner"><span>{EVENT.slogan}</span></p>
-
-          <ul className="hero__meta" aria-label="Informations pratiques">
-            <li><CalendarDays size={18} aria-hidden="true" /> {EVENT.dateLabel}</li>
-            <li><Trophy size={18} aria-hidden="true" /> {EVENT.timeLabel}</li>
-            <li><MapPin size={18} aria-hidden="true" /> {EVENT.venue}</li>
-          </ul>
 
           <div className="hero__actions">
             <a className="btn btn--primary btn--large" href="#inscription" onClick={scrollToForm}>

@@ -207,11 +207,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
   font-family: var(--font-arabic) !important;
   font-style: normal !important;
   font-weight: 800;
-  font-size: clamp(2rem, 7.5vw, 3.4rem);
+  font-size: clamp(1.4rem, 4.2vw, 2.8rem);
   line-height: 1.25;
   letter-spacing: normal !important;
   color: #fff;
-  text-wrap: balance;
+  white-space: nowrap;
   text-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
   margin-bottom: 6px;
   text-transform: none;
@@ -221,7 +221,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   font-family: var(--font-display);
   font-style: italic;
   font-weight: 800;
-  font-size: clamp(3.4rem, 15vw, 7rem);
+  font-size: clamp(3.2rem, 14vw, 6.6rem);
   line-height: 0.92;
   letter-spacing: 0.01em;
   color: var(--gold-500);
@@ -232,59 +232,36 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .hero__sport--alt {
   margin-top: 0.08em;
-  font-size: clamp(2.4rem, 11vw, 5rem);
+  font-size: clamp(2.3rem, 10vw, 4.8rem);
 }
 
 .slash-banner {
-  margin-top: 24px;
+  margin-top: 22px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 10px 22px;
+  padding: 9px 20px;
   transform: skewX(-10deg) rotate(-1.5deg);
   border-radius: 6px;
   background: linear-gradient(90deg, var(--orange-500), var(--orange-700));
   box-shadow: 0 12px 28px -10px rgba(194, 65, 12, 0.9);
+  white-space: nowrap;
+  max-width: 100%;
 }
 .slash-banner span {
   display: block;
   transform: skewX(10deg);
   font-family: var(--font-body);
   font-weight: 700;
-  font-size: clamp(0.95rem, 3.8vw, 1.25rem);
+  font-size: clamp(0.72rem, 1.75vw, 1.02rem);
   line-height: 1.2;
   letter-spacing: 0.01em;
   color: #fff;
   text-align: center;
+  white-space: nowrap;
 }
 
-.hero__meta {
-  list-style: none;
-  margin: 28px 0 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 12px;
-}
-.hero__meta li {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  padding: 10px 18px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.96);
-  color: var(--navy-900);
-  font-weight: 700;
-  font-size: 0.92rem;
-  box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.5);
-  backdrop-filter: blur(8px);
-  transition: transform 0.2s var(--ease);
-}
-.hero__meta li:hover { transform: translateY(-2px); }
-.hero__meta svg { color: var(--orange-500); flex: none; }
-
-.hero__actions { margin-top: 28px; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.hero__actions { margin-top: 26px; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
 .hero__countdown { margin-top: 30px; width: 100%; max-width: 500px; }
 
 /* Illustrations sports : posées sur le terrain (téléphone), grande illustration (ordinateur) */
@@ -851,7 +828,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
   .brand__text strong { white-space: normal; font-size: 0.9rem; line-height: 1.15; }
   .hero { padding-top: 30px; }
   .hero__audience { font-size: 0.8rem; }
-  .hero__meta li { width: 100%; justify-content: center; }
   .hero__actions, .hero__actions .btn { width: 100%; }
   .countdown { padding: 14px 12px; }
   .countdown__grid { gap: 7px; }
@@ -877,10 +853,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 @media (min-width: 960px) {
   .hero { padding-top: 64px; }
-  .hero__grid { position: relative; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: 40px; }
+  .hero__grid { position: relative; grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr); gap: 36px; }
   .hero__content { align-items: flex-start; text-align: left; }
   .hero__title { align-items: flex-start; }
-  .hero__meta, .hero__actions { justify-content: flex-start; }
+  .hero__actions { justify-content: flex-start; }
   .hero { padding-bottom: 250px; }
   .hero__court { height: 280px; }
   .hero__art { position: relative; left: auto; bottom: auto; width: auto; height: auto; transform: none; }
