@@ -23,7 +23,7 @@ export default function Hero({ countdown }) {
       <div className="container hero__grid">
         <div className="hero__content">
           <p className="hero__audience">
-            <ClipboardCheck size={18} aria-hidden="true" /> Inscription aux compétitions • دورة 2027
+            <ClipboardCheck size={18} aria-hidden="true" /> Inscription aux compétitions • Édition 2027
           </p>
 
           <h1 id="hero-title" className="hero__title">

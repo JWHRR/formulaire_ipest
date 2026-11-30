@@ -176,7 +176,7 @@ export default function Dashboard({ onExpired, onLogout }) {
       <main className="admin container">
         <div className="admin__head">
           <div>
-            <h1 className="admin__title">Inscriptions au Festival 2027</h1>
+            <h1 className="admin__title">Inscriptions au Festival — Édition 2027</h1>
             <p className="admin__sub">{EVENT.title} — {EVENT.dateLabel}</p>
           </div>
           <p className="admin__updated" aria-live="polite">

@@ -22,9 +22,9 @@ export default function Infos() {
         <div className="container">
           <Reveal className="section__head">
             <p className="eyebrow">L’essentiel</p>
-            <h2 id="infos-title" className="section__title">Tout savoir sur le Festival 2027</h2>
+            <h2 id="infos-title" className="section__title">Tout savoir sur le Festival — Édition 2027</h2>
             <p className="section__lead">
-              L’Institut Préparatoire aux Études Scientifiques et Techniques (IPEST) organise la session 2027
+              L’Institut Préparatoire aux Études Scientifiques et Techniques (IPEST) organise l’édition 2027
               du grand Festival Culturel et Sportif (المهرجان الثقافي والرياضي). Au programme : tournois sportifs,
               compétitions culturelles et artistiques, avec remise de prix et médailles aux vainqueurs !
             </p>
