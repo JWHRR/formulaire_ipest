@@ -58,7 +58,7 @@ function roomError(value, horsFoyer) {
 }
 
 const SPORT_VALUES = SPORT_OPTIONS.map((o) => o.value);
-const ALLOWED_SPORTS = [...SPORT_VALUES, 'fitness'];
+const ALLOWED_SPORTS = [...SPORT_VALUES, 'echecs', 'fitness'];
 
 function sportError(sports) {
   if (!Array.isArray(sports) || !sports.length) return 'Veuillez choisir au moins une discipline.';
@@ -70,9 +70,18 @@ function sportError(sports) {
 export const formatSports = (sports) => {
   const list = Array.isArray(sports) ? sports : [];
   const known = SPORT_VALUES.filter((v) => list.includes(v));
-  const extra = list.filter((v) => !SPORT_VALUES.includes(v) && v === 'fitness');
+  const extra = list.filter((v) => !SPORT_VALUES.includes(v) && (v === 'fitness' || v === 'echecs'));
   return [...known, ...extra].join(',');
 };
+
+/** Validation spécifique aux jeux de société (Échecs ou Scrabble). */
+function jeuxSocieteErrors(sports, jeuSociete) {
+  if (!Array.isArray(sports) || (!sports.includes('jeux-societe') && !sports.includes('echecs'))) return {};
+  if (jeuSociete && !['chess', 'scrabble', 'both'].includes(jeuSociete)) {
+    return { jeuSociete: 'Option invalide : veuillez choisir Échecs ou Scrabble.' };
+  }
+  return {};
+}
 
 /** Validation spécifique au football (individuel ou équipe avec min 5 et max 8 joueurs). */
 function footballErrors(sports, footballType, equipeNom, equipeMembres) {
@@ -131,13 +140,16 @@ export const formatChambre = (s, horsFoyer) => (horsFoyer ? null : collapse(s).t
 export const formatClasse = (s) => collapse(s).toLocaleUpperCase('fr');
 
 /** Validation des champs, une fois la classe déterminée. */
-export function validateFields({ sports, footballType, equipeNom, equipeMembres, nom, prenom, telephone, classe, chambre, horsFoyer }) {
+export function validateFields({ sports, footballType, equipeNom, equipeMembres, jeuSociete, nom, prenom, telephone, classe, chambre, horsFoyer }) {
   const errors = {};
   const e0 = sportError(sports);
   if (e0) errors.sport = e0;
 
   const fbErrors = footballErrors(sports, footballType, equipeNom, equipeMembres);
   Object.assign(errors, fbErrors);
+
+  const jsErrors = jeuxSocieteErrors(sports, jeuSociete);
+  Object.assign(errors, jsErrors);
 
   const e1 = nameError(nom, 'nom');
   const e2 = nameError(prenom, 'prénom');
@@ -177,7 +189,8 @@ export function validateRegistration(values) {
 export function buildPayload(values) {
   const isFootball = Array.isArray(values.sports) && values.sports.includes('football');
   const isTeam = isFootball && values.footballType === 'equipe';
-  return {
+  const isJeuxSociete = Array.isArray(values.sports) && (values.sports.includes('jeux-societe') || values.sports.includes('echecs'));
+  const payload = {
     sports: values.sports || [],
     footballType: isFootball ? values.footballType : null,
     equipeNom: isTeam ? collapse(values.equipeNom) : null,
@@ -192,6 +205,10 @@ export function buildPayload(values) {
     horsFoyer: values.horsFoyer === true,
     website: values.website || '', // champ piège anti-robot, doit rester vide
   };
+  if (isJeuxSociete) {
+    payload.jeuSociete = values.jeuSociete || 'chess';
+  }
+  return payload;
 }
 
 /* ---------- Côté serveur ---------- */
@@ -209,6 +226,7 @@ export function sanitizeRegistration(body) {
       : typeof input.equipeMembres === 'string'
         ? input.equipeMembres.split(/[\n,;]+/)
         : [],
+    jeuSociete: input.jeuSociete ? String(input.jeuSociete) : null,
     nom: str('nom'),
     prenom: str('prenom'),
     telephone: str('telephone'),
@@ -221,21 +239,25 @@ export function sanitizeRegistration(body) {
 
   const isFootball = raw.sports.includes('football');
   const isTeam = isFootball && raw.footballType === 'equipe';
+  const isJeuxSociete = raw.sports.includes('jeux-societe') || raw.sports.includes('echecs');
   const cleanMembres = isTeam
     ? raw.equipeMembres.map(collapse).filter(Boolean).map(formatPrenom).join(', ')
     : null;
 
-  return {
-    data: {
-      sport: formatSports(raw.sports),
-      footballType: isFootball ? raw.footballType : null,
-      equipeNom: isTeam ? collapse(raw.equipeNom) : null,
-      equipeMembres: cleanMembres,
-      nom: formatNom(raw.nom),
-      prenom: formatPrenom(raw.prenom),
-      telephone: normalizeTunisianPhone(raw.telephone),
-      classe: formatClasse(raw.classe),
-      chambre: formatChambre(raw.chambre, raw.horsFoyer),
-    },
+  const data = {
+    sport: formatSports(raw.sports),
+    footballType: isFootball ? raw.footballType : null,
+    equipeNom: isTeam ? collapse(raw.equipeNom) : null,
+    equipeMembres: cleanMembres,
+    nom: formatNom(raw.nom),
+    prenom: formatPrenom(raw.prenom),
+    telephone: normalizeTunisianPhone(raw.telephone),
+    classe: formatClasse(raw.classe),
+    chambre: formatChambre(raw.chambre, raw.horsFoyer),
   };
+  if (isJeuxSociete) {
+    data.jeuSociete = raw.jeuSociete || 'chess';
+  }
+
+  return { data };
 }

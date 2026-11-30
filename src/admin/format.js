@@ -37,17 +37,26 @@ export function groupByClass(rows) {
 export const SPORT_FILTERS = Object.fromEntries([
   ...SPORT_OPTIONS.map((o) => [o.value, { label: o.label, test: (r) => parseSports(r.sport).includes(o.value) }]),
   // rétrocompatibilité
+  ['echecs', { label: 'Jeux de société', test: (r) => parseSports(r.sport).includes('echecs') || parseSports(r.sport).includes('jeux-societe') }],
   ['fitness', { label: 'Fitness', test: (r) => parseSports(r.sport).includes('fitness') }],
 ]);
 
-export const sportText = (r) => sportsLabel(r.sport) || 'Non précisé';
+export const sportText = (r) => {
+  const base = sportsLabel(r.sport);
+  if (!base) return 'Non précisé';
+  if (r.jeuSociete) {
+    const sub = r.jeuSociete === 'chess' ? 'Échecs' : r.jeuSociete === 'scrabble' ? 'Scrabble' : r.jeuSociete;
+    return base.replace('Jeux de société', `Jeux de société (${sub})`);
+  }
+  return base;
+};
 
 export function matchesSearch(r, q) {
   const query = fold(q).trim();
   if (!query) return true;
   const digits = query.replace(/\D/g, '');
   const hay = fold(
-    `${r.nom} ${r.prenom} ${r.prenom} ${r.nom} ${r.classe} ${r.telephone} ${r.chambre ?? ''} ${sportsLabel(r.sport)} ${r.equipeNom ?? ''} ${r.equipeMembres ?? ''} ${r.footballType ?? ''}`,
+    `${r.nom} ${r.prenom} ${r.prenom} ${r.nom} ${r.classe} ${r.telephone} ${r.chambre ?? ''} ${sportsLabel(r.sport)} ${r.jeuSociete ?? ''} ${r.equipeNom ?? ''} ${r.equipeMembres ?? ''} ${r.footballType ?? ''}`,
   );
   if (query.split(/\s+/).every((word) => hay.includes(word))) return true;
   return digits.length >= 3 && r.telephone.replace(/\D/g, '').includes(digits);

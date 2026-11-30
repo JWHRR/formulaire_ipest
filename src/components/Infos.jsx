@@ -15,7 +15,7 @@ export default function Infos() {
   return (
     <>
       <div className="ribbon" aria-hidden="true">
-        <span>Football • Tennis de table • Échecs • Musique • Arts & Dessin • Badminton</span>
+        <span>Football • Tennis de table • Jeux de société • Musique • Arts & Dessin • Badminton</span>
       </div>
 
       <section className="section infos" id="infos" aria-labelledby="infos-title">

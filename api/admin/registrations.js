@@ -23,7 +23,7 @@ export default route(['GET', 'DELETE'], async (req, res) => {
   }
 
   const rows = await query(
-    `SELECT id, nom, prenom, telephone, classe, chambre, sport, football_type, equipe_nom, equipe_membres, created_at FROM ${TABLE} ORDER BY created_at ASC, id ASC`,
+    `SELECT id, nom, prenom, telephone, classe, chambre, sport, football_type, equipe_nom, equipe_membres, jeu_societe, created_at FROM ${TABLE} ORDER BY created_at ASC, id ASC`,
   );
   const registrations = rows.map((r) => ({
     id: r.id,
@@ -36,6 +36,7 @@ export default route(['GET', 'DELETE'], async (req, res) => {
     footballType: r.football_type,
     equipeNom: r.equipe_nom,
     equipeMembres: r.equipe_membres,
+    jeuSociete: r.jeu_societe,
     createdAt: new Date(r.created_at).toISOString(),
   }));
   return send(res, 200, { ok: true, registrations, serverTime: new Date().toISOString() });

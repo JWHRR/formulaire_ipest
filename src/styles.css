@@ -28,8 +28,9 @@
   --danger-bg: #fdecee;
   --success: #12875a;
 
-  --font-display: 'Barlow Condensed', 'Arial Narrow', Impact, sans-serif;
-  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Barlow Condensed', 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-arabic: 'Cairo', 'Traditional Arabic', 'Segoe UI', Tahoma, sans-serif;
 
   --radius-sm: 10px;
   --radius: 16px;
@@ -39,6 +40,17 @@
   --shadow-lg: 0 30px 60px -24px rgba(7, 20, 64, 0.45);
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --header-h: 84px;
+}
+
+[dir="rtl"],
+.hero__kicker,
+.sport-option__arabic,
+.jeux-societe-btn__arabic,
+.dates-arabic,
+.arabic-text {
+  font-family: var(--font-arabic) !important;
+  font-style: normal !important;
+  letter-spacing: normal !important;
 }
 
 *,
@@ -184,49 +196,98 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .hero__audience svg { color: var(--gold-500); flex: none; }
 
-.hero__title { margin-top: 18px; display: flex; flex-direction: column; align-items: center; font-family: var(--font-display); font-style: italic; text-transform: uppercase; }
+.hero__title {
+  margin-top: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
 .hero__kicker {
-  font-weight: 800; font-size: clamp(1.9rem, 8.5vw, 3.6rem); line-height: 0.95; letter-spacing: 0.005em;
-  color: #fff; text-wrap: balance;
+  font-family: var(--font-arabic) !important;
+  font-style: normal !important;
+  font-weight: 800;
+  font-size: clamp(2rem, 7.5vw, 3.4rem);
+  line-height: 1.25;
+  letter-spacing: normal !important;
+  color: #fff;
+  text-wrap: balance;
+  text-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+  margin-bottom: 6px;
+  text-transform: none;
 }
 .hero__sport {
   position: relative;
-  font-weight: 800; font-size: clamp(3.6rem, 17vw, 7.6rem); line-height: 0.9; letter-spacing: -0.005em;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 800;
+  font-size: clamp(3.4rem, 15vw, 7rem);
+  line-height: 0.92;
+  letter-spacing: 0.01em;
   color: var(--gold-500);
-  text-shadow: 0 5px 0 #c2410c, 0 22px 40px rgba(0, 0, 0, 0.35);
-  padding-right: 0.06em; white-space: nowrap;
+  text-shadow: 0 5px 0 #c2410c, 0 20px 40px rgba(0, 0, 0, 0.4);
+  padding-right: 0.06em;
+  white-space: nowrap;
+  text-transform: uppercase;
 }
-.hero__sport--alt { margin-top: 0.08em; font-size: clamp(2.6rem, 12.4vw, 5.6rem); }
+.hero__sport--alt {
+  margin-top: 0.08em;
+  font-size: clamp(2.4rem, 11vw, 5rem);
+}
 
 .slash-banner {
-  margin-top: 26px; display: inline-block;
-  padding: 10px 22px; transform: skewX(-12deg) rotate(-2deg);
+  margin-top: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 22px;
+  transform: skewX(-10deg) rotate(-1.5deg);
+  border-radius: 6px;
   background: linear-gradient(90deg, var(--orange-500), var(--orange-700));
-  box-shadow: 0 14px 28px -12px rgba(194, 65, 12, 0.9);
+  box-shadow: 0 12px 28px -10px rgba(194, 65, 12, 0.9);
 }
 .slash-banner span {
-  display: block; transform: skewX(12deg);
-  font-family: var(--font-display); font-style: italic; font-weight: 800; text-transform: uppercase;
-  font-size: clamp(1.15rem, 4.8vw, 1.7rem); line-height: 1.1; letter-spacing: 0.01em; color: #fff;
+  display: block;
+  transform: skewX(10deg);
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: clamp(0.95rem, 3.8vw, 1.25rem);
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+  color: #fff;
+  text-align: center;
 }
 
 .hero__meta {
-  list-style: none; margin: 28px 0 0; padding: 0;
-  display: flex; flex-wrap: wrap; justify-content: center; gap: 10px;
+  list-style: none;
+  margin: 28px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
 }
 .hero__meta li {
-  display: inline-flex; align-items: center; gap: 8px;
-  padding: 9px 15px; border-radius: 12px;
-  background: rgba(255, 255, 255, 0.95); color: var(--navy-900);
-  font-weight: 700; font-size: 0.95rem;
-  box-shadow: 0 10px 24px -14px rgba(0, 0, 0, 0.6);
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.96);
+  color: var(--navy-900);
+  font-weight: 700;
+  font-size: 0.92rem;
+  box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(8px);
+  transition: transform 0.2s var(--ease);
 }
-.hero__meta svg { color: var(--orange-700); }
+.hero__meta li:hover { transform: translateY(-2px); }
+.hero__meta svg { color: var(--orange-500); flex: none; }
 
 .hero__actions { margin-top: 28px; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
 .hero__countdown { margin-top: 30px; width: 100%; max-width: 500px; }
 
-/* Raquette + balle : posées sur le terrain (téléphone), grande illustration (ordinateur) */
+/* Illustrations sports : posées sur le terrain (téléphone), grande illustration (ordinateur) */
 .hero__art {
   position: absolute; z-index: 0; left: 50%; bottom: 34px; width: 150px; height: 170px;
   transform: translateX(-50%); pointer-events: none;
@@ -235,7 +296,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .hero__art .hero__racket { width: 72px; position: absolute; left: 14px; bottom: 0; }
 .hero__art .hero__soccer { width: 44px; position: absolute; right: 0; top: 0; }
 .hero__art .hero__shuttle { width: 48px; position: absolute; right: 6px; top: 40px; }
-.hero__art .hero__chess { width: 44px; position: absolute; left: -24px; bottom: 6px; }
+.hero__art .hero__boardgame { width: 46px; position: absolute; left: -24px; bottom: 6px; filter: drop-shadow(0 14px 20px rgba(0, 0, 0, 0.45)); animation: float 5.2s ease-in-out infinite; }
+.hero__art .hero__music { width: 44px; position: absolute; left: 2px; top: 6px; filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.4)); animation: bounce 4s ease-in-out infinite; }
 .hero__art .hero__palette { width: 46px; position: absolute; right: 10px; bottom: 6px; }
 .hero__ring {
   position: absolute; inset: 8% 4%; border-radius: 50%;
@@ -436,7 +498,18 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .field__req { color: var(--danger); font-weight: 700; }
 .field__opt { font-weight: 400; color: var(--muted); font-size: 0.88rem; }
 .field__control { position: relative; }
-.field__icon { position: absolute; left: 14px; top: 15px; color: var(--muted); pointer-events: none; transition: color 0.2s; }
+.field__icon {
+  position: absolute;
+  left: 15px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+  transition: color 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
 .field__control input,
 .field__control select,
 .field__control textarea {
@@ -450,7 +523,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .field__control--icon input,
 .field__control--icon select,
-.field__control--icon textarea { padding-left: 44px; }
+.field__control--icon textarea { padding-left: 46px; }
 .field__control select {
   cursor: pointer; padding-right: 42px;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%230d2470' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
@@ -469,11 +542,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .field__control :disabled { opacity: 0.55; cursor: not-allowed; }
 .field__hint { font-size: 0.85rem; color: var(--muted); }
 .field__error {
-  display: flex; align-items: flex-start; gap: 6px;
+  display: flex; align-items: center; gap: 6px;
   font-size: 0.87rem; font-weight: 500; color: var(--danger);
   animation: fadeIn 0.25s var(--ease);
 }
-.field__error svg { flex: none; margin-top: 3px; }
+.field__error svg { flex: none; }
 .field--error .field__control input,
 .field--error .field__control select { border-color: var(--danger); background-color: #fff; }
 .field--error .field__control input:focus,
@@ -506,23 +579,28 @@ button, input, select, textarea { font: inherit; color: inherit; }
 /* Choix des disciplines : cartes à cocher */
 .sport-choice { margin: 0; padding: 0; border: 0; min-width: 0; display: grid; gap: 10px; }
 .sport-choice legend { padding: 0; margin-bottom: 10px; }
-.sport-choice__options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.sport-choice__options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 @media (min-width: 480px) {
   .sport-choice__options { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 .sport-option {
-  position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px;
-  padding: 14px 6px 12px; border-radius: 16px; cursor: pointer; text-align: center;
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  padding: 16px 8px 14px; border-radius: 18px; cursor: pointer; text-align: center;
   background: #fff; border: 2px solid var(--line);
   transition: border-color 0.2s, background-color 0.2s, box-shadow 0.2s, transform 0.2s var(--ease);
   -webkit-tap-highlight-color: transparent;
+  min-height: 134px;
 }
-.sport-option:hover { border-color: #b7c6e4; }
+.sport-option:hover {
+  border-color: #93c5fd;
+  transform: translateY(-2px);
+  box-shadow: 0 10px 22px -12px rgba(13, 36, 112, 0.18);
+}
 .sport-option input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
-.sport-option__art { display: flex; align-items: flex-end; justify-content: center; gap: 2px; height: 50px; }
+.sport-option__art { display: flex; align-items: center; justify-content: center; height: 50px; width: 100%; }
 .sport-option__ball { width: 44px; height: 44px; }
 .sport-option__paddle { height: 46px; width: auto; transform: rotate(-20deg); }
-.sport-option__chess { width: 42px; height: 42px; }
+.sport-option__boardgame { width: 46px; height: 46px; }
 .sport-option__music { width: 42px; height: 42px; }
 .sport-option__arts { width: 44px; height: 44px; }
 .sport-option__shuttle { height: 42px; width: auto; transform: rotate(18deg); }
@@ -530,11 +608,95 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .sport-choice__hint { margin: -6px 0 2px; }
 .sport-option__label {
   font-family: var(--font-display); font-style: italic; font-weight: 800; text-transform: uppercase;
-  font-size: 1.05rem; line-height: 1; color: var(--navy-900);
+  font-size: 1.05rem; line-height: 1.1; color: var(--navy-900);
 }
 .sport-option:has(input:checked) {
-  border-color: var(--orange-500); background: var(--gold-100);
+  border-color: var(--orange-500); background: linear-gradient(145deg, #fffcf7, var(--gold-100));
   box-shadow: 0 10px 22px -14px rgba(242, 107, 29, 0.9); transform: translateY(-2px);
+}
+.sport-option:has(input:checked)::after {
+  content: '✓'; position: absolute; top: 8px; right: 8px; width: 22px; height: 22px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--orange-500); color: #fff; font-size: 0.8rem; font-weight: 800;
+}
+.sport-option:has(input:focus-visible) { outline: 3px solid var(--sky-500); outline-offset: 2px; }
+.sport-option:has(input:disabled) { opacity: 0.55; cursor: not-allowed; }
+.sport-choice--error .sport-option { border-color: #f4b8be; }
+.sport-choice--error .sport-option:has(input:checked) { border-color: var(--orange-500); }
+
+/* Section Jeux de société : Échecs ou Scrabble */
+.jeux-societe-section {
+  margin-top: 14px; padding: 20px; border-radius: 18px;
+  background: linear-gradient(135deg, #fffdf5 0%, #fef8ee 50%, #fff2e0 100%);
+  border: 2px solid #fde68a; box-shadow: 0 10px 24px -12px rgba(217, 119, 6, 0.2);
+  display: grid; gap: 14px; animation: fadeIn 0.3s var(--ease);
+}
+.jeux-societe-section__head h4 {
+  margin: 6px 0 2px; font-size: 1.05rem; font-weight: 800; color: #78350f;
+}
+.jeux-societe-section__badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 0.78rem; font-weight: 800; text-transform: uppercase;
+  letter-spacing: 0.05em; padding: 4px 12px; border-radius: 999px;
+  background: #92400e; color: #fff; width: fit-content;
+}
+.jeux-societe-modes {
+  display: grid; grid-template-columns: 1fr; gap: 12px;
+}
+@media (min-width: 520px) {
+  .jeux-societe-modes { grid-template-columns: 1fr 1fr; }
+}
+.jeux-societe-btn {
+  position: relative; display: flex; align-items: center; gap: 14px;
+  padding: 16px; border-radius: 14px; background: #fff;
+  border: 2px solid #fed7aa; cursor: pointer; text-align: left;
+  transition: all 0.2s var(--ease);
+  box-shadow: 0 2px 8px rgba(180, 83, 9, 0.06);
+}
+.jeux-societe-btn:hover {
+  border-color: #f59e0b; transform: translateY(-2px);
+  box-shadow: 0 8px 20px -8px rgba(180, 83, 9, 0.22);
+}
+.jeux-societe-btn--active {
+  border-color: var(--orange-500); background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(242, 107, 29, 0.2), 0 8px 20px -6px rgba(242, 107, 29, 0.3);
+}
+.jeux-societe-btn__art {
+  flex: none; width: 48px; height: 48px; display: grid; place-items: center;
+}
+.jeux-societe-btn__knight { width: 42px; height: 42px; }
+.jeux-societe-btn__scrabble { width: 44px; height: 44px; }
+.jeux-societe-btn__body {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px;
+}
+.jeux-societe-btn__title-row {
+  display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap;
+}
+.jeux-societe-btn__title {
+  font-family: var(--font-display); font-weight: 800; font-size: 1.1rem;
+  letter-spacing: 0.01em; color: var(--navy-900);
+}
+.jeux-societe-btn__arabic {
+  font-family: var(--font-arabic) !important; font-weight: 700;
+  font-size: 0.85rem; color: #b45309;
+}
+.jeux-societe-btn__desc {
+  font-size: 0.8rem; color: var(--muted); line-height: 1.3;
+}
+.jeux-societe-btn__radio {
+  flex: none; width: 22px; height: 22px; border-radius: 50%;
+  border: 2px solid #cbd5e1; display: grid; place-items: center;
+  transition: all 0.2s;
+}
+.jeux-societe-btn--active .jeux-societe-btn__radio {
+  border-color: var(--orange-500);
+}
+.jeux-societe-btn__radio-dot {
+  width: 10px; height: 10px; border-radius: 50%;
+  background: var(--orange-500); transform: scale(0);
+  transition: transform 0.2s var(--ease);
+}
+.jeux-societe-btn--active .jeux-societe-btn__radio-dot {
+  transform: scale(1);
 }
 .sport-option:has(input:checked)::after {
   content: '✓'; position: absolute; top: 6px; right: 8px; width: 22px; height: 22px; border-radius: 50%;
@@ -726,7 +888,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
   .hero__art .hero__racket { position: relative; left: auto; bottom: auto; width: 48%; margin: 0 auto; }
   .hero__art .hero__soccer { width: 24%; left: 4%; top: 4%; }
   .hero__art .hero__shuttle { width: 22%; right: 4%; top: 28%; }
-  .hero__art .hero__chess { width: 24%; left: 6%; bottom: 6%; }
+  .hero__art .hero__boardgame { width: 24%; left: 4%; bottom: 4%; }
+  .hero__art .hero__music { width: 22%; left: 8%; top: 32%; }
   .hero__art .hero__palette { width: 26%; right: 8%; bottom: 6%; }
   .section { padding: 96px 0; }
   .infos__grid { grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr); gap: 40px; }

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowUpDown, BedDouble, CircleAlert, Disc, Download, ExternalLink, Feather, Filter, Hourglass, Inbox,
+  ArrowUpDown, BedDouble, CircleAlert, Dices, Disc, Download, ExternalLink, Feather, Filter, Hourglass, Inbox,
   LoaderCircle, LogOut, Music, Palette, Phone, Printer, RefreshCw, Search, Trash2, Trophy, Users, X,
 } from 'lucide-react';
 import { DEADLINE_ISO, EVENT, LOGO_SRC, SPORT_OPTIONS, parseSports } from '../config.js';
@@ -15,6 +15,7 @@ const REFRESH_MS = 30000;
 const SPORT_ICONS = {
   football: '⚽',
   'ping-pong': '🏓',
+  'jeux-societe': '🎲',
   echecs: '♟️',
   musique: '🎵',
   arts: '🎨',
@@ -197,7 +198,7 @@ export default function Dashboard({ onExpired, onLogout }) {
               <Stat icon={Trophy} label="Football" value={sportCount('football')} note={`${footballTeams.length} équipes • ${footballIndiv.length} solos`} />
               <Stat icon={Disc} label="Tennis de table" value={sportCount('ping-pong')} />
               <Stat icon={Feather} label="Badminton" value={sportCount('badminton')} />
-              <Stat icon={Trophy} label="Échecs" value={sportCount('echecs')} />
+              <Stat icon={Dices} label="Jeux de société" value={sportCount('jeux-societe') + sportCount('echecs')} />
               <Stat icon={Music} label="Musique" value={sportCount('musique')} />
               <Stat icon={Palette} label="Arts & Dessin" value={sportCount('arts')} />
               <Stat icon={BedDouble} label="Au foyer" value={foyerCount} />
@@ -516,7 +517,7 @@ export default function Dashboard({ onExpired, onLogout }) {
                                 <td><a className="phone" href={`tel:${r.telephone.replace(/\s/g, '')}`}>{r.telephone}</a></td>
                                 <td><span className="class-tag">{r.classe}</span></td>
                                 <td>{r.chambre ? <span className="room-tag">{r.chambre}</span> : <span className="muted">Hors foyer</span>}</td>
-                                {category === 'all' && <td><SportTag sport={r.sport} /></td>}
+                                {category === 'all' && <td><SportTag sport={r.sport} jeuSociete={r.jeuSociete} /></td>}
                                 <td>
                                   {parseSports(r.sport).includes('football') ? (
                                     r.footballType === 'equipe' ? (
@@ -562,7 +563,7 @@ export default function Dashboard({ onExpired, onLogout }) {
                             <div className="reg-card__meta">
                               <span className="class-tag">{r.classe}</span>
                               {r.chambre ? <span className="room-tag"><BedDouble size={13} aria-hidden="true" /> {r.chambre}</span> : <span className="muted">Hors foyer</span>}
-                              {category === 'all' && <SportTag sport={r.sport} />}
+                              {category === 'all' && <SportTag sport={r.sport} jeuSociete={r.jeuSociete} />}
                               {parseSports(r.sport).includes('football') && (
                                 <span className="reg-card__football">
                                   {r.footballType === 'equipe' ? `⚽ Équipe : ${r.equipeNom || ''}` : '⚽ Solo (sans équipe)'}
@@ -615,16 +616,21 @@ function Stat({ icon: Icon, label, value, tone, note }) {
   );
 }
 
-function SportTag({ sport }) {
+function SportTag({ sport, jeuSociete }) {
   const sports = parseSports(sport);
   if (!sports.length) return <span className="muted">Non précisé</span>;
   return (
     <span className="sport-tags">
-      {sports.map((s) => (
-        <span key={s} className={`sport-tag sport-tag--${s}`}>
-          {SPORT_OPTIONS.find((o) => o.value === s)?.label || s}
-        </span>
-      ))}
+      {sports.map((s) => {
+        const isGame = s === 'jeux-societe' || s === 'echecs';
+        const sub = isGame && jeuSociete ? (jeuSociete === 'chess' ? 'Échecs' : jeuSociete === 'scrabble' ? 'Scrabble' : jeuSociete) : null;
+        const label = SPORT_OPTIONS.find((o) => o.value === s)?.label || (s === 'echecs' ? 'Jeux de société' : s);
+        return (
+          <span key={s} className={`sport-tag sport-tag--${s}`}>
+            {label}{sub ? ` (${sub})` : ''}
+          </span>
+        );
+      })}
     </span>
   );
 }

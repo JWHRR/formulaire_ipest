@@ -1,13 +1,13 @@
 import { useRef, useState } from 'react';
 import {
-  BedDouble, CircleAlert, CircleCheckBig, GraduationCap, IdCard, LoaderCircle, Phone, RefreshCw, Send, Trash2, User, Users,
+  BedDouble, CircleAlert, CircleCheckBig, Dices, GraduationCap, IdCard, LoaderCircle, Phone, RefreshCw, Send, Trash2, User, Users,
 } from 'lucide-react';
-import { CLASS_OPTIONS, EVENT, SPORT_OPTIONS } from '../config.js';
+import { CLASS_OPTIONS, EVENT, JEUX_SOCIETE_OPTIONS, SPORT_OPTIONS } from '../config.js';
 import { OTHER_CLASS, buildPayload, normalizeTunisianPhone, validateRegistration } from '../lib/validation.js';
 import { submitRegistration } from '../lib/submit.js';
 import Countdown from './Countdown.jsx';
 import Field from './Field.jsx';
-import { ChessKnight, MusicNotes, Paddle, PaletteArt, Shuttlecock, SoccerBall } from './SportArt.jsx';
+import { BoardGamesArt, ChessKnight, MusicNotes, Paddle, PaletteArt, ScrabbleArt, Shuttlecock, SoccerBall } from './SportArt.jsx';
 import Reveal from './Reveal.jsx';
 
 const WITH_SELECT = CLASS_OPTIONS.length > 0;
@@ -17,6 +17,7 @@ const EMPTY = {
   footballType: '', // 'indiv' | 'equipe'
   equipeNom: '',
   equipeMembres: INITIAL_TEAMMATES,
+  jeuSociete: 'chess', // 'chess' | 'scrabble'
   nom: '',
   prenom: '',
   telephone: '',
@@ -48,6 +49,9 @@ export default function Registration({ countdown }) {
       next.equipeNom = '';
       next.equipeMembres = INITIAL_TEAMMATES;
     }
+    if (sports.includes('jeux-societe') || sports.includes('echecs')) {
+      if (!next.jeuSociete) next.jeuSociete = 'chess';
+    }
     setValues(next);
     if (touched.sport || errors.sport) {
       const checked = validateRegistration(next);
@@ -55,6 +59,7 @@ export default function Registration({ countdown }) {
         ...prev,
         sport: checked.sport,
         ...(sports.includes('football') ? {} : { footballType: undefined, equipeNom: undefined, equipeMembres: undefined }),
+        ...(sports.includes('jeux-societe') || sports.includes('echecs') ? {} : { jeuSociete: undefined }),
       }));
     }
   };
@@ -178,6 +183,7 @@ export default function Registration({ countdown }) {
   const common = (name) => ({ id: name, name, value: values[name], onChange: update(name), onBlur: blur(name), disabled: submitting });
 
   const isFootballSelected = values.sports.includes('football');
+  const isJeuxSocieteSelected = values.sports.includes('jeux-societe') || values.sports.includes('echecs');
   const totalTeamPlayers = values.equipeMembres.length + 1;
 
   return (
@@ -230,7 +236,7 @@ export default function Registration({ countdown }) {
                       <span className="sport-option__art" aria-hidden="true">
                         {o.value === 'football' && <SoccerBall className="sport-option__ball" />}
                         {o.value === 'ping-pong' && <Paddle className="sport-option__paddle" />}
-                        {o.value === 'echecs' && <ChessKnight className="sport-option__chess" />}
+                        {(o.value === 'jeux-societe' || o.value === 'echecs') && <BoardGamesArt className="sport-option__boardgame" />}
                         {o.value === 'musique' && <MusicNotes className="sport-option__music" />}
                         {o.value === 'arts' && <PaletteArt className="sport-option__arts" />}
                         {o.value === 'badminton' && <Shuttlecock className="sport-option__shuttle" />}
@@ -246,6 +252,65 @@ export default function Registration({ countdown }) {
                   </p>
                 )}
               </fieldset>
+
+              {/* Si Jeux de société est coché : Choix de la discipline (Échecs ou Scrabble) */}
+              {isJeuxSocieteSelected && (
+                <div className="jeux-societe-section">
+                  <div className="jeux-societe-section__head">
+                    <span className="jeux-societe-section__badge">
+                      <Dices size={14} aria-hidden="true" /> Jeux de société
+                    </span>
+                    <h4>Discipline au choix (Échecs ou Scrabble)<span className="field__req" aria-hidden="true"> *</span></h4>
+                    <p className="field__hint">Sélectionnez le tournoi auquel vous souhaitez participer :</p>
+                  </div>
+
+                  <div className="jeux-societe-modes" role="radiogroup" aria-label="Discipline de jeux de société">
+                    <button
+                      type="button"
+                      className={`jeux-societe-btn ${values.jeuSociete === 'chess' ? 'jeux-societe-btn--active' : ''}`}
+                      onClick={() => setValues((v) => ({ ...v, jeuSociete: 'chess' }))}
+                      disabled={submitting}
+                      aria-pressed={values.jeuSociete === 'chess'}
+                    >
+                      <span className="jeux-societe-btn__art" aria-hidden="true">
+                        <ChessKnight className="jeux-societe-btn__knight" />
+                      </span>
+                      <div className="jeux-societe-btn__body">
+                        <div className="jeux-societe-btn__title-row">
+                          <strong className="jeux-societe-btn__title">Échecs (Chess)</strong>
+                          <span className="jeux-societe-btn__arabic" dir="rtl">الشطرنج</span>
+                        </div>
+                        <p className="jeux-societe-btn__desc">Tournoi individuel de stratégie, calcul et réflexion</p>
+                      </div>
+                      <span className="jeux-societe-btn__radio" aria-hidden="true">
+                        <span className="jeux-societe-btn__radio-dot" />
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      className={`jeux-societe-btn ${values.jeuSociete === 'scrabble' ? 'jeux-societe-btn--active' : ''}`}
+                      onClick={() => setValues((v) => ({ ...v, jeuSociete: 'scrabble' }))}
+                      disabled={submitting}
+                      aria-pressed={values.jeuSociete === 'scrabble'}
+                    >
+                      <span className="jeux-societe-btn__art" aria-hidden="true">
+                        <ScrabbleArt className="jeux-societe-btn__scrabble" />
+                      </span>
+                      <div className="jeux-societe-btn__body">
+                        <div className="jeux-societe-btn__title-row">
+                          <strong className="jeux-societe-btn__title">Scrabble</strong>
+                          <span className="jeux-societe-btn__arabic" dir="rtl">سكرابل</span>
+                        </div>
+                        <p className="jeux-societe-btn__desc">Tournoi de lettres, anagrammes, vocabulaire et tactique</p>
+                      </div>
+                      <span className="jeux-societe-btn__radio" aria-hidden="true">
+                        <span className="jeux-societe-btn__radio-dot" />
+                      </span>
+                    </button>
+                  </div>
+                </div>
+              )}
 
               {/* Si Football est coché : Choix individuel ou en équipe (5 à 8 joueurs) */}
               {isFootballSelected && (

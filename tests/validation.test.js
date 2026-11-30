@@ -43,7 +43,7 @@ test('tous les champs sont obligatoires', () => {
 });
 
 test('sports : disciplines du festival acceptées', () => {
-  for (const sports of [['ping-pong'], ['football'], ['echecs'], ['musique'], ['arts'], ['badminton'], ['football', 'echecs'], ['fitness']]) {
+  for (const sports of [['ping-pong'], ['football'], ['echecs'], ['jeux-societe'], ['musique'], ['arts'], ['badminton'], ['football', 'jeux-societe'], ['fitness']]) {
     const data = sports.includes('football') ? { ...valid, sports, footballType: 'indiv' } : { ...valid, sports };
     assert.equal(validateRegistration(data).sport, undefined, sports.join());
   }
@@ -55,6 +55,15 @@ test('sports : disciplines du festival acceptées', () => {
     sanitizeRegistration({ ...buildPayload(valid), sports: ['badminton', 'ping-pong', 'badminton'] }).data.sport,
     'ping-pong,badminton',
   );
+});
+
+test('jeux de société : choix échecs ou scrabble', () => {
+  const vChess = validateRegistration({ ...valid, sports: ['jeux-societe'], jeuSociete: 'chess' });
+  assert.equal(vChess.jeuSociete, undefined);
+  const vScrabble = validateRegistration({ ...valid, sports: ['jeux-societe'], jeuSociete: 'scrabble' });
+  assert.equal(vScrabble.jeuSociete, undefined);
+  const vInvalid = validateRegistration({ ...valid, sports: ['jeux-societe'], jeuSociete: 'autre' });
+  assert.ok(vInvalid.jeuSociete);
 });
 
 test('football : individuel vs en équipe (min 5, max 8 joueurs)', () => {

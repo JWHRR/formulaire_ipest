@@ -10,10 +10,10 @@ export const EVENT = {
   frenchTitle: 'Festival Culturel et Sportif — Session 2027',
   kicker: 'المهرجان الثقافي والرياضي',
   edition: 'دورة 2027',
-  sports: ['Football', 'Tennis de table', 'Échecs', 'Musique', 'Arts plastiques & Dessin', 'Badminton'],
+  sports: ['Football', 'Tennis de table', 'Jeux de société', 'Musique', 'Arts plastiques & Dessin', 'Badminton'],
   slogan: 'مسابقات في شتى المجالات • Compétitions dans divers domaines',
-  dateLabel: 'Du 02 janvier au 05 mars 2027',
-  datesArabic: 'من 02 جانفي إلى 05 مارس 2027',
+  dateLabel: 'Du 02 janvier au 03 mars 2027',
+  datesArabic: 'من 02 جانفي إلى 03 مارس 2027',
   timeLabel: 'Ouvert aux étudiants de l’IPEST et des établissements voisins',
   venue: 'Institut Préparatoire aux Études Scientifiques et Techniques (IPEST)',
   venueIn: 'à l’IPEST',
@@ -32,16 +32,39 @@ export const PERKS = [
 export const SPORT_OPTIONS = [
   { value: 'football', label: 'Football', arabic: 'كرة القدم' },
   { value: 'ping-pong', label: 'Tennis de table', arabic: 'تنس الطاولة' },
-  { value: 'echecs', label: 'Échecs', arabic: 'الشطرنج' },
+  { value: 'jeux-societe', label: 'Jeux de société', arabic: 'ألعاب الطاولة والذكاء' },
   { value: 'musique', label: 'Musique', arabic: 'الموسيقى' },
   { value: 'arts', label: 'Arts & Dessin', arabic: 'فنون الرسم' },
   { value: 'badminton', label: 'Badminton', arabic: 'الريشة الطائرة' },
 ];
 
+export const JEUX_SOCIETE_OPTIONS = [
+  {
+    value: 'chess',
+    label: 'Échecs (Chess)',
+    arabic: 'الشطرنج',
+    desc: 'Tournoi individuel de réflexion et stratégie',
+  },
+  {
+    value: 'scrabble',
+    label: 'Scrabble',
+    arabic: 'سكرابل',
+    desc: 'Tournoi individuel de lettres et vocabulaire',
+  },
+];
+
+export const jeuSocieteLabel = (val) => {
+  if (val === 'chess') return 'Échecs (Chess)';
+  if (val === 'scrabble') return 'Scrabble';
+  if (val === 'both') return 'Échecs & Scrabble';
+  return val || '';
+};
+
 const SPORT_LABELS_MAP = {
   football: 'Football',
   'ping-pong': 'Tennis de table',
-  echecs: 'Échecs',
+  'jeux-societe': 'Jeux de société',
+  echecs: 'Jeux de société', // rétrocompatibilité
   musique: 'Musique',
   arts: 'Arts & Dessin',
   badminton: 'Badminton',

@@ -78,6 +78,130 @@ export function ChessKnight({ className, ...rest }) {
   );
 }
 
+/** Tuile Scrabble avec lettre et score */
+export function ScrabbleArt({ className, ...rest }) {
+  const uid = useId().replace(/:/g, '');
+  const id = (n) => `${n}-${uid}`;
+  return (
+    <svg className={className} viewBox="0 0 100 100" aria-hidden="true" focusable="false" {...rest}>
+      <defs>
+        {/* Dégradé bois chaleureux avec relief */}
+        <linearGradient id={id('wood-top')} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#fffbeb" />
+          <stop offset="35%" stopColor="#fde68a" />
+          <stop offset="100%" stopColor="#f59e0b" />
+        </linearGradient>
+        <linearGradient id={id('wood-back')} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#fef3c7" />
+          <stop offset="100%" stopColor="#d97706" />
+        </linearGradient>
+        <filter id={id('shadow')} x="-10%" y="-10%" width="130%" height="130%">
+          <feDropShadow dx="2" dy="4" stdDeviation="3" floodOpacity="0.25" floodColor="#78350f" />
+        </filter>
+      </defs>
+
+      {/* Tuile d'arrière-plan inclinée (Lettre A) */}
+      <g transform="rotate(-12 35 48)" filter={`url(#${id('shadow')})`}>
+        <rect x="14" y="20" width="46" height="52" rx="6" fill={`url(#${id('wood-back')})`} stroke="#b45309" strokeWidth="1.5" />
+        <rect x="17" y="23" width="40" height="46" rx="4" fill="none" stroke="#fef3c7" strokeWidth="1" opacity="0.6" />
+        <text x="35" y="55" fontFamily="'Barlow Condensed', 'Plus Jakarta Sans', sans-serif" fontWeight="800" fontSize="28" fill="#78350f" textAnchor="middle">A</text>
+        <text x="52" y="66" fontFamily="'Plus Jakarta Sans', sans-serif" fontWeight="800" fontSize="10" fill="#92400e" textAnchor="end">1</text>
+      </g>
+
+      {/* Tuile principale au premier plan (Lettre S) */}
+      <g transform="rotate(6 60 52)" filter={`url(#${id('shadow')})`}>
+        <rect x="36" y="16" width="50" height="58" rx="7" fill={`url(#${id('wood-top')})`} stroke="#92400e" strokeWidth="2" />
+        {/* Biseau lumineux intérieur */}
+        <rect x="39" y="19" width="44" height="52" rx="5" fill="none" stroke="#ffffff" strokeWidth="1.5" opacity="0.8" />
+        {/* Lettre S en relief */}
+        <text x="59" y="55" fontFamily="'Barlow Condensed', 'Plus Jakarta Sans', sans-serif" fontWeight="800" fontSize="34" fill="#78350f" textAnchor="middle">S</text>
+        {/* Valeur de la lettre Scrabble (1 point) */}
+        <text x="79" y="67" fontFamily="'Plus Jakarta Sans', sans-serif" fontWeight="800" fontSize="12" fill="#92400e" textAnchor="end">1</text>
+      </g>
+    </svg>
+  );
+}
+
+/** Illustration vectorielle Jeux de société (Dé 3D + Tuile Scrabble & Pion) */
+export function BoardGamesArt({ className, ...rest }) {
+  const uid = useId().replace(/:/g, '');
+  const id = (n) => `${n}-${uid}`;
+  return (
+    <svg className={className} viewBox="0 0 100 100" aria-hidden="true" focusable="false" {...rest}>
+      <defs>
+        {/* Dégradés pour le dé 3D isométrique */}
+        <linearGradient id={id('dice-top')} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#fef08a" />
+          <stop offset="100%" stopColor="#f59e0b" />
+        </linearGradient>
+        <linearGradient id={id('dice-left')} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#f59e0b" />
+          <stop offset="100%" stopColor="#d97706" />
+        </linearGradient>
+        <linearGradient id={id('dice-right')} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#d97706" />
+          <stop offset="100%" stopColor="#b45309" />
+        </linearGradient>
+
+        {/* Dégradé pour la tuile Scrabble en arrière-plan */}
+        <linearGradient id={id('tile-bg')} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#ffffff" />
+          <stop offset="100%" stopColor="#fed7aa" />
+        </linearGradient>
+
+        {/* Ombre portée */}
+        <radialGradient id={id('bg-shadow')} cx="0.5" cy="0.5" r="0.5">
+          <stop offset="0%" stopColor="#0f172a" stopOpacity="0.35" />
+          <stop offset="100%" stopColor="#0f172a" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+
+      {/* Ombre au sol */}
+      <ellipse cx="50" cy="84" rx="38" ry="10" fill={`url(#${id('bg-shadow')})`} />
+
+      {/* Tuile Scrabble inclinée à gauche */}
+      <g transform="rotate(-15 28 42)">
+        <rect x="8" y="18" width="36" height="42" rx="5" fill={`url(#${id('tile-bg')})`} stroke="#ea580c" strokeWidth="2" />
+        <rect x="10" y="20" width="32" height="38" rx="3" fill="none" stroke="#fff" strokeWidth="1" />
+        <text x="24" y="46" fontFamily="'Barlow Condensed', sans-serif" fontWeight="800" fontSize="24" fill="#9a3412" textAnchor="middle">S</text>
+        <text x="38" y="56" fontFamily="sans-serif" fontWeight="700" fontSize="8" fill="#c2410c" textAnchor="end">1</text>
+      </g>
+
+      {/* Pion / Chevalier silhouette stylisé à droite */}
+      <g transform="translate(62, 22)">
+        {/* Socle */}
+        <ellipse cx="14" cy="54" rx="14" ry="5" fill="#1e293b" />
+        <path d="M6,52 C6,44 11,40 11,32 C11,26 8,24 10,20 C11,17 14,15 17,17 C19,16 22,19 21,23 C20,28 22,34 22,44 C22,48 20,52 20,52 Z" fill="#334155" stroke="#0f172a" strokeWidth="1.5" />
+        <circle cx="16" cy="22" r="1.5" fill="#f8fafc" />
+      </g>
+
+      {/* Dé 3D isométrique central */}
+      <g transform="translate(4, 8)">
+        {/* Face supérieure (Top) */}
+        <polygon points="46,16 72,28 46,40 20,28" fill={`url(#${id('dice-top')})`} stroke="#78350f" strokeWidth="1.8" strokeLinejoin="round" />
+        {/* Points sur la face supérieure (1 point central) */}
+        <circle cx="46" cy="28" r="3.2" fill="#78350f" />
+
+        {/* Face gauche (Left) */}
+        <polygon points="20,28 46,40 46,70 20,58" fill={`url(#${id('dice-left')})`} stroke="#78350f" strokeWidth="1.8" strokeLinejoin="round" />
+        {/* Points sur face gauche (3 points en diagonale) */}
+        <circle cx="28" cy="38" r="2.8" fill="#ffffff" />
+        <circle cx="33" cy="49" r="2.8" fill="#ffffff" />
+        <circle cx="38" cy="60" r="2.8" fill="#ffffff" />
+
+        {/* Face droite (Right) */}
+        <polygon points="46,40 72,28 72,58 46,70" fill={`url(#${id('dice-right')})`} stroke="#78350f" strokeWidth="1.8" strokeLinejoin="round" />
+        {/* Points sur face droite (5 points) */}
+        <circle cx="54" cy="45" r="2.6" fill="#fef3c7" />
+        <circle cx="64" cy="40" r="2.6" fill="#fef3c7" />
+        <circle cx="59" cy="55" r="2.6" fill="#fef3c7" />
+        <circle cx="54" cy="65" r="2.6" fill="#fef3c7" />
+        <circle cx="64" cy="60" r="2.6" fill="#fef3c7" />
+      </g>
+    </svg>
+  );
+}
+
 /** Palette de peinture artistique */
 export function PaletteArt({ className, ...rest }) {
   const uid = useId().replace(/:/g, '');

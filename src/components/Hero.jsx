@@ -1,7 +1,7 @@
 import { ArrowDown, CalendarDays, ClipboardCheck, MapPin, Trophy } from 'lucide-react';
 import { EVENT } from '../config.js';
 import Countdown from './Countdown.jsx';
-import { ChessKnight, Court, Paddle, PaletteArt, Shuttlecock, SoccerBall } from './SportArt.jsx';
+import { BoardGamesArt, Court, MusicNotes, Paddle, PaletteArt, Shuttlecock, SoccerBall } from './SportArt.jsx';
 
 export function scrollToForm(e) {
   e?.preventDefault();
@@ -27,7 +27,7 @@ export default function Hero({ countdown }) {
           </p>
 
           <h1 id="hero-title" className="hero__title">
-            <span className="hero__kicker">{EVENT.kicker}</span>
+            <span className="hero__kicker" dir="rtl">{EVENT.kicker}</span>
             <span className="hero__sport">FESTIVAL</span>
             <span className="hero__sport hero__sport--alt">SPORTIF & CULTUREL</span>
           </h1>
@@ -57,7 +57,8 @@ export default function Hero({ countdown }) {
           <SoccerBall className="hero__soccer" />
           <Paddle className="hero__racket" />
           <Shuttlecock className="hero__shuttle" />
-          <ChessKnight className="hero__chess" />
+          <BoardGamesArt className="hero__boardgame" />
+          <MusicNotes className="hero__music" />
           <PaletteArt className="hero__palette" />
         </div>
       </div>

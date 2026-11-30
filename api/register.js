@@ -13,8 +13,8 @@ export default route(['POST'], async (req, res) => {
   }
 
   const rows = await query(
-    `INSERT INTO ${TABLE} (nom, prenom, telephone, classe, chambre, sport, football_type, equipe_nom, equipe_membres)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+    `INSERT INTO ${TABLE} (nom, prenom, telephone, classe, chambre, sport, football_type, equipe_nom, equipe_membres, jeu_societe)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
      ON CONFLICT (telephone) DO NOTHING
      RETURNING id, created_at`,
     [
@@ -27,6 +27,7 @@ export default route(['POST'], async (req, res) => {
       data.footballType || null,
       data.equipeNom || null,
       data.equipeMembres || null,
+      data.jeuSociete || null,
     ],
   );
 
