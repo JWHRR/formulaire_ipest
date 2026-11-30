@@ -33,6 +33,7 @@ const FIELD_ORDER = ['sport', 'footballType', 'equipeNom', 'equipeMembres', 'nom
 
 export default function Registration({ countdown }) {
   const [values, setValues] = useState(EMPTY);
+  const [submittedData, setSubmittedData] = useState(null);
   const [errors, setErrors] = useState({});
   const [touched, setTouched] = useState({});
   const [status, setStatus] = useState('idle'); // idle | submitting | success | error
@@ -164,7 +165,12 @@ export default function Registration({ countdown }) {
     setStatus('submitting');
     setServerError(null);
     try {
-      await submitRegistration(buildPayload(values));
+      const payload = buildPayload(values);
+      await submitRegistration(payload);
+      setSubmittedData({
+        ...values,
+        payload,
+      });
       setStatus('success');
       setValues(EMPTY);
       setTouched({});
@@ -188,6 +194,7 @@ export default function Registration({ countdown }) {
 
   const reset = () => {
     setStatus('idle');
+    setSubmittedData(null);
     setServerError(null);
     requestAnimationFrame(() => document.querySelector('input[name="sport"]')?.focus());
   };
@@ -220,13 +227,92 @@ export default function Registration({ countdown }) {
         <Reveal className="card form-card" delay={100}>
           {status === 'success' ? (
             <div className="success" role="status" tabIndex={-1} ref={successRef}>
-              <span className="success__icon" aria-hidden="true"><CircleCheckBig size={40} /></span>
-              <h3>Inscription enregistrée !</h3>
-              <p>
-                Félicitations ! Votre inscription au {EVENT.title} ({EVENT.dateLabel.toLowerCase()}) a bien été prise en compte.
-                Rendez-vous à l’IPEST pour les compétitions !
+              <span className="success__icon" aria-hidden="true"><CircleCheckBig size={44} /></span>
+              <h3>Inscription validée !</h3>
+              <p className="success__intro">
+                Félicitations <strong>{submittedData?.prenom} {submittedData?.nom}</strong> ! Votre inscription aux compétitions du <strong>{EVENT.title}</strong> a bien été enregistrée.
               </p>
-              <button type="button" className="btn btn--ghost" onClick={reset}>Inscrire une autre personne ou équipe</button>
+
+              {/* Récapitulatif ticket */}
+              <div className="success__ticket">
+                <div className="success__ticket-header">
+                  <span className="success__ticket-title">Récapitulatif de votre inscription</span>
+                  <span className="success__ticket-dates">Du 02 janv. au 03 mars 2027</span>
+                </div>
+                <div className="success__ticket-body">
+                  <div className="success__ticket-row">
+                    <span className="ticket-label">Participant(e) :</span>
+                    <span className="ticket-val strong">{submittedData?.prenom} {submittedData?.nom}</span>
+                  </div>
+                  <div className="success__ticket-row">
+                    <span className="ticket-label">Téléphone :</span>
+                    <span className="ticket-val">{submittedData?.telephone}</span>
+                  </div>
+                  <div className="success__ticket-row">
+                    <span className="ticket-label">Statut & Établissement :</span>
+                    <span className="ticket-val">
+                      {submittedData?.isIpest ? (
+                        <span className="ticket-badge ticket-badge--ipest">Étudiant(e) IPEST — Classe : {submittedData?.classe}</span>
+                      ) : (
+                        <span className="ticket-badge ticket-badge--ext">Établissement : {submittedData?.classeAutre || submittedData?.classe}</span>
+                      )}
+                    </span>
+                  </div>
+                  {submittedData?.isIpest && (
+                    <div className="success__ticket-row">
+                      <span className="ticket-label">Hébergement :</span>
+                      <span className="ticket-val">
+                        {submittedData?.horsFoyer ? 'Non logé(e) au foyer' : `Chambre n° ${submittedData?.chambre}`}
+                      </span>
+                    </div>
+                  )}
+                  <div className="success__ticket-row success__ticket-row--block">
+                    <span className="ticket-label">Discipline(s) choisie(s) :</span>
+                    <div className="ticket-sports">
+                      {submittedData?.sports.map((sp) => {
+                        const opt = SPORT_OPTIONS.find((o) => o.value === sp);
+                        const isGame = sp === 'jeux-societe' || sp === 'echecs';
+                        const gameSub = isGame ? (submittedData?.jeuSociete === 'chess' ? '♟️ Tournoi d’Échecs' : '🔠 Tournoi de Scrabble') : null;
+                        const icon = sp === 'football' ? '⚽' : sp === 'ping-pong' ? '🏓' : sp === 'musique' ? '🎵' : sp === 'arts' ? '🎨' : sp === 'badminton' ? '🏸' : '🏅';
+                        return (
+                          <span key={sp} className={`ticket-sport-badge ticket-sport-badge--${sp}`}>
+                            {isGame && gameSub ? gameSub : `${icon} ${opt?.label || sp}`}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  {submittedData?.sports.includes('football') && (
+                    <div className="success__ticket-row success__ticket-row--block">
+                      <span className="ticket-label">Modalité Football :</span>
+                      {submittedData?.footballType === 'equipe' ? (
+                        <div className="ticket-team-box">
+                          <strong className="ticket-team-name">⚽ Équipe : {submittedData?.equipeNom}</strong>
+                          <span className="ticket-team-captain">Capitaine : {submittedData?.prenom} {submittedData?.nom}</span>
+                          <div className="ticket-team-members">
+                            <span>Coéquipiers inscrits :</span>
+                            <ul>
+                              {submittedData?.equipeMembres.filter(Boolean).map((m, idx) => (
+                                <li key={idx}><strong>{idx + 1}.</strong> {m}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        </div>
+                      ) : (
+                        <span className="ticket-val">👤 Inscription individuelle (affectation par le comité d’organisation)</span>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <p className="success__note">
+                Les trophées, médailles et attestations seront remis aux gagnants lors de la cérémonie de clôture le 03 mars 2027.
+              </p>
+
+              <button type="button" className="btn btn--primary" onClick={reset}>
+                Inscrire une autre personne ou équipe
+              </button>
             </div>
           ) : (
             <form ref={formRef} className="form" onSubmit={handleSubmit} noValidate aria-busy={submitting}>

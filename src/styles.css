@@ -817,7 +817,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .alert p { margin-top: 2px; font-size: 0.93rem; }
 .alert__retry { opacity: 0.85; }
 
-.success { text-align: center; padding: 26px 6px; display: grid; justify-items: center; gap: 14px; outline: none; }
+.success { text-align: center; padding: 22px 6px; display: grid; justify-items: center; gap: 14px; outline: none; width: 100%; }
 .success { animation: pop 0.5s var(--ease); }
 .success__icon { display: grid; place-items: center; width: 84px; height: 84px; border-radius: 50%; }
 .success__icon {
@@ -828,7 +828,188 @@ button, input, select, textarea { font: inherit; color: inherit; }
   font-family: var(--font-display); font-style: italic; font-weight: 800; text-transform: uppercase;
   font-size: 2.1rem; line-height: 1; color: var(--navy-900);
 }
-.success p { color: var(--muted); max-width: 440px; }
+.success__intro { color: var(--navy-800); font-size: 1.05rem; line-height: 1.5; max-width: 520px; }
+.success__intro strong { color: var(--navy-900); }
+
+/* ---------- Ticket de Confirmation Inscription ---------- */
+.success__ticket {
+  width: 100%;
+  max-width: 540px;
+  background: linear-gradient(180deg, #ffffff 0%, #f9fbff 100%);
+  border: 1.5px solid #dbe4f2;
+  border-radius: 18px;
+  box-shadow: 0 12px 36px -12px rgba(11, 27, 74, 0.12), 0 4px 12px rgba(0, 0, 0, 0.04);
+  overflow: hidden;
+  text-align: left;
+  margin: 6px 0 10px;
+}
+.success__ticket-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 14px 20px;
+  background: linear-gradient(135deg, var(--navy-900) 0%, #152c6f 100%);
+  color: #fff;
+}
+.success__ticket-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.95rem;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+}
+.success__ticket-dates {
+  font-size: 0.8rem;
+  font-weight: 600;
+  background: rgba(255, 122, 0, 0.25);
+  border: 1px solid rgba(255, 122, 0, 0.6);
+  color: #ffd8a8;
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+.success__ticket-body {
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.success__ticket-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px dashed #e2e8f0;
+}
+.success__ticket-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+.success__ticket-row--block {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.ticket-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  flex-shrink: 0;
+}
+.ticket-val {
+  font-size: 0.98rem;
+  color: var(--navy-900);
+  font-weight: 500;
+  text-align: right;
+}
+.ticket-val.strong {
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+.ticket-badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.88rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 8px;
+}
+.ticket-badge--ipest {
+  background: rgba(18, 135, 90, 0.12);
+  color: #0d6e46;
+  border: 1px solid rgba(18, 135, 90, 0.28);
+}
+.ticket-badge--ext {
+  background: rgba(14, 116, 219, 0.12);
+  color: #0b5fb3;
+  border: 1px solid rgba(14, 116, 219, 0.28);
+}
+.ticket-sports {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+}
+.ticket-sport-badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.88rem;
+  font-weight: 600;
+  padding: 5px 12px;
+  border-radius: 10px;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  color: var(--navy-900);
+}
+.ticket-sport-badge--jeux-societe, .ticket-sport-badge--echecs {
+  background: #fbf5e6;
+  border-color: #f0ddb0;
+  color: #8c5b05;
+}
+.ticket-sport-badge--football {
+  background: #eef8f2;
+  border-color: #b9e3cb;
+  color: #0d6e46;
+}
+.ticket-team-box {
+  width: 100%;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.9rem;
+}
+.ticket-team-name {
+  color: var(--navy-900);
+  font-size: 0.96rem;
+}
+.ticket-team-captain {
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+.ticket-team-members {
+  margin-top: 4px;
+  font-size: 0.86rem;
+}
+.ticket-team-members ul {
+  list-style: none;
+  padding-left: 0;
+  margin: 4px 0 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 4px 12px;
+}
+.ticket-team-members li {
+  color: var(--navy-800);
+}
+.success__note {
+  font-size: 0.88rem;
+  color: var(--muted);
+  max-width: 480px;
+  line-height: 1.45;
+}
+.class-tag--external {
+  background: #eef4ff !important;
+  border-color: #bfdbfe !important;
+  color: #1d4ed8 !important;
+}
+.badge-game {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: #fef7ed;
+  border: 1px solid #fed7aa;
+  color: #9a3412;
+  font-size: 0.85rem;
+}
 .success .btn { margin-top: 8px; }
 
 @keyframes fadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }

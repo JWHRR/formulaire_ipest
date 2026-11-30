@@ -29,6 +29,7 @@ export default function Dashboard({ onExpired, onLogout }) {
   const [updatedAt, setUpdatedAt] = useState(null);
   const [category, setCategory] = useState('all'); // 'all' | 'football' | 'ping-pong' | 'echecs' | 'musique' | 'arts' | 'badminton'
   const [footballSubTab, setFootballSubTab] = useState('all'); // 'all' | 'teams' | 'indiv'
+  const [jeuxSocieteSubTab, setJeuxSocieteSubTab] = useState('all'); // 'all' | 'chess' | 'scrabble'
   const [search, setSearch] = useState('');
   const [classFilter, setClassFilter] = useState('');
   const [sort, setSort] = useState('recent');
@@ -81,6 +82,11 @@ export default function Dashboard({ onExpired, onLogout }) {
   const footballTeams = useMemo(() => footballAll.filter((r) => r.footballType === 'equipe'), [footballAll]);
   const footballIndiv = useMemo(() => footballAll.filter((r) => r.footballType === 'indiv'), [footballAll]);
 
+  // Décompte jeux de société (Échecs vs Scrabble)
+  const jeuxSocieteAll = useMemo(() => all.filter((r) => parseSports(r.sport).includes('jeux-societe') || parseSports(r.sport).includes('echecs')), [all]);
+  const jeuxSocieteChess = useMemo(() => jeuxSocieteAll.filter((r) => r.jeuSociete === 'chess' || (!r.jeuSociete && parseSports(r.sport).includes('echecs'))), [jeuxSocieteAll]);
+  const jeuxSocieteScrabble = useMemo(() => jeuxSocieteAll.filter((r) => r.jeuSociete === 'scrabble'), [jeuxSocieteAll]);
+
   // Filtrage selon catégorie active
   const categoryRows = useMemo(() => {
     if (category === 'all') return all;
@@ -89,8 +95,13 @@ export default function Dashboard({ onExpired, onLogout }) {
       if (footballSubTab === 'indiv') return footballIndiv;
       return footballAll;
     }
+    if (category === 'jeux-societe' || category === 'echecs') {
+      if (jeuxSocieteSubTab === 'chess') return jeuxSocieteChess;
+      if (jeuxSocieteSubTab === 'scrabble') return jeuxSocieteScrabble;
+      return jeuxSocieteAll;
+    }
     return all.filter((r) => parseSports(r.sport).includes(category));
-  }, [all, category, footballSubTab, footballTeams, footballIndiv, footballAll]);
+  }, [all, category, footballSubTab, footballTeams, footballIndiv, footballAll, jeuxSocieteSubTab, jeuxSocieteChess, jeuxSocieteScrabble, jeuxSocieteAll]);
 
   // Filtrage par recherche, classe et tri
   const visible = useMemo(
@@ -103,7 +114,9 @@ export default function Dashboard({ onExpired, onLogout }) {
     [categoryRows, classFilter, search, sort],
   );
 
-  const filtered = Boolean(search || classFilter || (category === 'football' && footballSubTab !== 'all'));
+  const filtered = Boolean(
+    search || classFilter || (category === 'football' && footballSubTab !== 'all') || ((category === 'jeux-societe' || category === 'echecs') && jeuxSocieteSubTab !== 'all'),
+  );
   const activeClassLabel = classes.find((c) => c.key === classFilter)?.label;
   const activeSportObj = SPORT_OPTIONS.find((o) => o.value === category);
 
@@ -274,18 +287,26 @@ export default function Dashboard({ onExpired, onLogout }) {
                   </span>
                 </button>
 
-                {SPORT_OPTIONS.filter((o) => o.value !== 'football').map((o) => (
-                  <button
-                    key={o.value}
-                    type="button"
-                    className={`sport-tab ${category === o.value ? 'sport-tab--active' : ''}`}
-                    onClick={() => setCategory(o.value)}
-                  >
-                    <span className="sport-tab__icon">{SPORT_ICONS[o.value] || '🏅'}</span>
-                    <span className="sport-tab__title">{o.label}</span>
-                    <span className="sport-tab__count">{sportCount(o.value)}</span>
-                  </button>
-                ))}
+                {SPORT_OPTIONS.filter((o) => o.value !== 'football').map((o) => {
+                  const isGame = o.value === 'jeux-societe';
+                  return (
+                    <button
+                      key={o.value}
+                      type="button"
+                      className={`sport-tab ${category === o.value ? 'sport-tab--active' : ''}`}
+                      onClick={() => { setCategory(o.value); if (isGame) setJeuxSocieteSubTab('all'); }}
+                    >
+                      <span className="sport-tab__icon">{SPORT_ICONS[o.value] || '🏅'}</span>
+                      <span className="sport-tab__title">{o.label}</span>
+                      <span className="sport-tab__badge-wrap">
+                        <span className="sport-tab__count">{sportCount(o.value)}</span>
+                        {isGame && jeuxSocieteAll.length > 0 && (
+                          <span className="sport-tab__subcount">{jeuxSocieteChess.length} ♟ • {jeuxSocieteScrabble.length} 🔠</span>
+                        )}
+                      </span>
+                    </button>
+                  );
+                })}
               </nav>
 
               {/* En-tête informatif de la catégorie active */}
@@ -302,6 +323,21 @@ export default function Dashboard({ onExpired, onLogout }) {
                     <span className="cat-badge cat-badge--teams">🏆 {footballTeams.length} équipe{footballTeams.length > 1 ? 's' : ''} formée{footballTeams.length > 1 ? 's' : ''}</span>
                     <span className="cat-badge cat-badge--indiv">👤 {footballIndiv.length} en individuel (en attente)</span>
                     <span className="cat-badge">👥 {footballAll.length} participants total</span>
+                  </div>
+                </div>
+              ) : (category === 'jeux-societe' || category === 'echecs') ? (
+                <div className="cat-header">
+                  <div className="cat-header__info">
+                    <span className="cat-header__icon" aria-hidden="true">🎲</span>
+                    <div>
+                      <h3 className="cat-header__title">Jeux de société (ألعاب فكرية ولَوحية)</h3>
+                      <p className="cat-header__sub">Tournois d’Échecs et de Scrabble</p>
+                    </div>
+                  </div>
+                  <div className="cat-header__badges">
+                    <span className="cat-badge">♟️ {jeuxSocieteChess.length} aux Échecs</span>
+                    <span className="cat-badge">🔠 {jeuxSocieteScrabble.length} au Scrabble</span>
+                    <span className="cat-badge">👥 {jeuxSocieteAll.length} participants total</span>
                   </div>
                 </div>
               ) : activeSportObj ? (
@@ -342,6 +378,33 @@ export default function Dashboard({ onExpired, onLogout }) {
                     onClick={() => setFootballSubTab('indiv')}
                   >
                     👤 Inscriptions individuelles ({footballIndiv.length})
+                  </button>
+                </div>
+              )}
+
+              {/* Sous-onglets Jeux de société pour séparer Échecs et Scrabble */}
+              {(category === 'jeux-societe' || category === 'echecs') && (
+                <div className="football-sub-nav" role="tablist" aria-label="Filtre jeux de société">
+                  <button
+                    type="button"
+                    className={`football-sub-btn ${jeuxSocieteSubTab === 'all' ? 'football-sub-btn--active' : ''}`}
+                    onClick={() => setJeuxSocieteSubTab('all')}
+                  >
+                    Tout afficher ({jeuxSocieteAll.length})
+                  </button>
+                  <button
+                    type="button"
+                    className={`football-sub-btn ${jeuxSocieteSubTab === 'chess' ? 'football-sub-btn--active' : ''}`}
+                    onClick={() => setJeuxSocieteSubTab('chess')}
+                  >
+                    ♟️ Tournoi d’Échecs ({jeuxSocieteChess.length})
+                  </button>
+                  <button
+                    type="button"
+                    className={`football-sub-btn ${jeuxSocieteSubTab === 'scrabble' ? 'football-sub-btn--active' : ''}`}
+                    onClick={() => setJeuxSocieteSubTab('scrabble')}
+                  >
+                    🔠 Tournoi de Scrabble ({jeuxSocieteScrabble.length})
                   </button>
                 </div>
               )}
@@ -394,6 +457,11 @@ export default function Dashboard({ onExpired, onLogout }) {
                   {category === 'football' && footballSubTab !== 'all' && (
                     <button type="button" className="tag" onClick={() => setFootballSubTab('all')}>
                       Affichage : {footballSubTab === 'teams' ? 'Équipes' : 'Individuels'} <X size={14} aria-label="Retirer le filtre" />
+                    </button>
+                  )}
+                  {(category === 'jeux-societe' || category === 'echecs') && jeuxSocieteSubTab !== 'all' && (
+                    <button type="button" className="tag" onClick={() => setJeuxSocieteSubTab('all')}>
+                      Tournoi : {jeuxSocieteSubTab === 'chess' ? '♟️ Échecs' : '🔠 Scrabble'} <X size={14} aria-label="Retirer le filtre" />
                     </button>
                   )}
                   {search && (
@@ -500,10 +568,10 @@ export default function Dashboard({ onExpired, onLogout }) {
                               <th scope="col">Nom</th>
                               <th scope="col">Prénom</th>
                               <th scope="col">Téléphone</th>
-                              <th scope="col">Classe</th>
+                              <th scope="col">Classe / Établissement</th>
                               <th scope="col">Chambre</th>
                               {category === 'all' && <th scope="col">Discipline(s)</th>}
-                              <th scope="col">Football / Équipe</th>
+                              <th scope="col">{(category === 'jeux-societe' || category === 'echecs') ? 'Tournoi (Échecs / Scrabble)' : 'Football / Équipe'}</th>
                               <th scope="col">Inscription</th>
                               <th scope="col"><span className="sr-only">Actions</span></th>
                             </tr>
@@ -515,11 +583,28 @@ export default function Dashboard({ onExpired, onLogout }) {
                                 <td className="strong">{r.nom}</td>
                                 <td>{r.prenom}</td>
                                 <td><a className="phone" href={`tel:${r.telephone.replace(/\s/g, '')}`}>{r.telephone}</a></td>
-                                <td><span className="class-tag">{r.classe}</span></td>
-                                <td>{r.chambre ? <span className="room-tag">{r.chambre}</span> : <span className="muted">Hors foyer</span>}</td>
+                                <td>
+                                  <span className={`class-tag ${r.isIpest === false ? 'class-tag--external' : ''}`}>
+                                    {r.classe}
+                                    {r.isIpest === false && <small style={{ marginLeft: 4, opacity: 0.8 }}>(Ext.)</small>}
+                                  </span>
+                                </td>
+                                <td>
+                                  {r.isIpest === false ? (
+                                    <span className="muted">Non IPEST</span>
+                                  ) : r.chambre ? (
+                                    <span className="room-tag">{r.chambre}</span>
+                                  ) : (
+                                    <span className="muted">Hors foyer</span>
+                                  )}
+                                </td>
                                 {category === 'all' && <td><SportTag sport={r.sport} jeuSociete={r.jeuSociete} /></td>}
                                 <td>
-                                  {parseSports(r.sport).includes('football') ? (
+                                  {(category === 'jeux-societe' || category === 'echecs') ? (
+                                    <span className="badge-game" style={{ fontWeight: 600, color: 'var(--navy-900)' }}>
+                                      {r.jeuSociete === 'scrabble' ? '🔠 Scrabble' : '♟️ Échecs'}
+                                    </span>
+                                  ) : parseSports(r.sport).includes('football') ? (
                                     r.footballType === 'equipe' ? (
                                       <div className="team-cell">
                                         <strong className="team-cell__name">⚽ {r.equipeNom || 'Équipe'}</strong>
@@ -561,9 +646,23 @@ export default function Dashboard({ onExpired, onLogout }) {
                               </button>
                             </div>
                             <div className="reg-card__meta">
-                              <span className="class-tag">{r.classe}</span>
-                              {r.chambre ? <span className="room-tag"><BedDouble size={13} aria-hidden="true" /> {r.chambre}</span> : <span className="muted">Hors foyer</span>}
+                              <span className={`class-tag ${r.isIpest === false ? 'class-tag--external' : ''}`}>
+                                {r.classe}
+                                {r.isIpest === false && <small style={{ marginLeft: 4 }}>(Ext.)</small>}
+                              </span>
+                              {r.isIpest === false ? (
+                                <span className="muted">Non IPEST</span>
+                              ) : r.chambre ? (
+                                <span className="room-tag"><BedDouble size={13} aria-hidden="true" /> {r.chambre}</span>
+                              ) : (
+                                <span className="muted">Hors foyer</span>
+                              )}
                               {category === 'all' && <SportTag sport={r.sport} jeuSociete={r.jeuSociete} />}
+                              {(parseSports(r.sport).includes('jeux-societe') || parseSports(r.sport).includes('echecs')) && (
+                                <span className="reg-card__game" style={{ fontWeight: 600, color: 'var(--navy-900)' }}>
+                                  {r.jeuSociete === 'scrabble' ? '🔠 Scrabble' : '♟️ Échecs'}
+                                </span>
+                              )}
                               {parseSports(r.sport).includes('football') && (
                                 <span className="reg-card__football">
                                   {r.footballType === 'equipe' ? `⚽ Équipe : ${r.equipeNom || ''}` : '⚽ Solo (sans équipe)'}
@@ -623,11 +722,11 @@ function SportTag({ sport, jeuSociete }) {
     <span className="sport-tags">
       {sports.map((s) => {
         const isGame = s === 'jeux-societe' || s === 'echecs';
-        const sub = isGame && jeuSociete ? (jeuSociete === 'chess' ? 'Échecs' : jeuSociete === 'scrabble' ? 'Scrabble' : jeuSociete) : null;
+        const sub = isGame && jeuSociete ? (jeuSociete === 'chess' || jeuSociete === 'Échecs' ? '♟️ Échecs' : '🔠 Scrabble') : null;
         const label = SPORT_OPTIONS.find((o) => o.value === s)?.label || (s === 'echecs' ? 'Jeux de société' : s);
         return (
           <span key={s} className={`sport-tag sport-tag--${s}`}>
-            {label}{sub ? ` (${sub})` : ''}
+            {isGame && sub ? sub : label}
           </span>
         );
       })}
