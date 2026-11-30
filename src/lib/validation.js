@@ -40,11 +40,11 @@ function nameError(value, label) {
   return undefined;
 }
 
-function classError(value) {
+function classError(value, isNonIpest = false) {
   const v = collapse(value);
-  if (!v) return 'Veuillez indiquer votre classe.';
-  if (v.length > 40) return 'La classe ne doit pas dépasser 40 caractères.';
-  if (!CLASS_RE.test(v)) return 'Cette classe contient des caractères non autorisés.';
+  if (!v) return isNonIpest ? 'Veuillez indiquer votre établissement.' : 'Veuillez indiquer votre classe.';
+  if (v.length > 40) return isNonIpest ? 'L’établissement ne doit pas dépasser 40 caractères.' : 'La classe ne doit pas dépasser 40 caractères.';
+  if (!CLASS_RE.test(v)) return isNonIpest ? 'Cet établissement contient des caractères non autorisés.' : 'Cette classe contient des caractères non autorisés.';
   return undefined;
 }
 
@@ -140,7 +140,7 @@ export const formatChambre = (s, horsFoyer) => (horsFoyer ? null : collapse(s).t
 export const formatClasse = (s) => collapse(s).toLocaleUpperCase('fr');
 
 /** Validation des champs, une fois la classe déterminée. */
-export function validateFields({ sports, footballType, equipeNom, equipeMembres, jeuSociete, nom, prenom, telephone, classe, chambre, horsFoyer }) {
+export function validateFields({ sports, footballType, equipeNom, equipeMembres, jeuSociete, isIpest, nom, prenom, telephone, classe, chambre, horsFoyer }) {
   const errors = {};
   const e0 = sportError(sports);
   if (e0) errors.sport = e0;
@@ -160,10 +160,11 @@ export function validateFields({ sports, footballType, equipeNom, equipeMembres,
   else if (!normalizeTunisianPhone(telephone))
     errors.telephone = 'Numéro invalide : saisissez un numéro tunisien à 8 chiffres, avec ou sans +216.';
 
-  const e3 = classError(classe);
+  const isNonIpest = isIpest === false;
+  const e3 = classError(classe, isNonIpest);
   if (e3) errors.classe = e3;
 
-  const e4 = roomError(chambre, horsFoyer === true);
+  const e4 = roomError(chambre, isNonIpest || horsFoyer === true);
   if (e4) errors.chambre = e4;
   return errors;
 }
@@ -190,6 +191,7 @@ export function buildPayload(values) {
   const isFootball = Array.isArray(values.sports) && values.sports.includes('football');
   const isTeam = isFootball && values.footballType === 'equipe';
   const isJeuxSociete = Array.isArray(values.sports) && (values.sports.includes('jeux-societe') || values.sports.includes('echecs'));
+  const isNonIpest = values.isIpest === false;
   const payload = {
     sports: values.sports || [],
     footballType: isFootball ? values.footballType : null,
@@ -201,8 +203,8 @@ export function buildPayload(values) {
     prenom: collapse(values.prenom),
     telephone: values.telephone,
     classe: collapse(resolveClass(values)),
-    chambre: values.horsFoyer ? '' : collapse(values.chambre),
-    horsFoyer: values.horsFoyer === true,
+    chambre: isNonIpest || values.horsFoyer ? '' : collapse(values.chambre),
+    horsFoyer: isNonIpest || values.horsFoyer === true,
     website: values.website || '', // champ piège anti-robot, doit rester vide
   };
   if (isJeuxSociete) {
@@ -232,7 +234,7 @@ export function sanitizeRegistration(body) {
     telephone: str('telephone'),
     classe: str('classe'),
     chambre: str('chambre'),
-    horsFoyer: input.horsFoyer === true,
+    horsFoyer: input.isIpest === false || input.horsFoyer === true,
   };
   const errors = validateFields(raw);
   if (Object.keys(errors).length) return { errors };

@@ -191,3 +191,14 @@ test('payload et assainissement serveur', () => {
   assert.ok(sanitizeRegistration({ nom: 1, prenom: null }).errors.nom);
   assert.ok(sanitizeRegistration(null).errors);
 });
+
+test('établissement vs classe selon statut IPEST', () => {
+  // Non-IPEST : établissement obligatoire, mais chambre foyer non requise
+  const nonIpest = validateRegistration({ ...valid, isIpest: false, classe: 'INSAT', chambre: '' });
+  assert.equal(nonIpest.chambre, undefined);
+  assert.equal(nonIpest.classe, undefined);
+
+  const nonIpestEmpty = validateRegistration({ ...valid, isIpest: false, classe: '', chambre: '' });
+  assert.equal(nonIpestEmpty.classe, 'Veuillez indiquer votre établissement.');
+  assert.equal(nonIpestEmpty.chambre, undefined);
+});

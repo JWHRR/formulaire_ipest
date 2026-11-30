@@ -18,6 +18,7 @@ const EMPTY = {
   equipeNom: '',
   equipeMembres: INITIAL_TEAMMATES,
   jeuSociete: 'chess', // 'chess' | 'scrabble'
+  isIpest: true, // true = étudiant IPEST, false = autre établissement (non-IPEST)
   nom: '',
   prenom: '',
   telephone: '',
@@ -127,6 +128,19 @@ export default function Registration({ countdown }) {
       const normalized = normalizeTunisianPhone(values.telephone);
       if (normalized) setValues((v) => ({ ...v, telephone: normalized }));
     }
+  };
+
+  const handleIpestChange = (isIpestVal) => {
+    const next = {
+      ...values,
+      isIpest: isIpestVal,
+      classe: '',
+      chambre: '',
+      horsFoyer: !isIpestVal ? true : false,
+    };
+    setValues(next);
+    setTouched((t) => ({ ...t, classe: false, chambre: false }));
+    setErrors((prev) => ({ ...prev, classe: undefined, chambre: undefined }));
   };
 
   const focusField = (name) => {
@@ -471,53 +485,87 @@ export default function Registration({ countdown }) {
                 )}
               </Field>
 
-              {WITH_SELECT ? (
+              {/* Choix Établissement : IPEST vs Non-IPEST */}
+              <div className="institution-choice">
+                <label className="field__label">
+                  Établissement d’origine<span className="field__req" aria-hidden="true"> *</span>
+                </label>
+                <div className="institution-modes" role="radiogroup" aria-label="Votre établissement">
+                  <button
+                    type="button"
+                    className={`institution-mode-btn ${values.isIpest ? 'institution-mode-btn--active' : ''}`}
+                    onClick={() => handleIpestChange(true)}
+                    disabled={submitting}
+                    aria-pressed={values.isIpest}
+                  >
+                    <span className="institution-mode-btn__icon">🏛️</span>
+                    <div className="institution-mode-btn__text">
+                      <strong>Étudiant(e) à l’IPEST</strong>
+                      <small>IPEST — La Marsa</small>
+                    </div>
+                    <span className="institution-mode-btn__radio" aria-hidden="true">
+                      <span className="institution-mode-btn__dot" />
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className={`institution-mode-btn ${!values.isIpest ? 'institution-mode-btn--active' : ''}`}
+                    onClick={() => handleIpestChange(false)}
+                    disabled={submitting}
+                    aria-pressed={!values.isIpest}
+                  >
+                    <span className="institution-mode-btn__icon">🎓</span>
+                    <div className="institution-mode-btn__text">
+                      <strong>Autre établissement</strong>
+                      <small>Non-IPEST (extérieur)</small>
+                    </div>
+                    <span className="institution-mode-btn__radio" aria-hidden="true">
+                      <span className="institution-mode-btn__dot" />
+                    </span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Si Étudiant IPEST : Champ Classe * + Bloc Chambre de foyer */}
+              {values.isIpest ? (
                 <>
-                  <Field id="classe" label="Classe / Institution" required icon={GraduationCap} error={err('classe')}>
+                  <Field id="classe" label="Classe" required icon={GraduationCap}
+                    hint="Indiquez votre classe à l’IPEST (ex. : MP1, PC2, etc.)." error={err('classe')}>
                     {(a11y) => (
-                      <select {...common('classe')} {...a11y}>
-                        <option value="" disabled>Sélectionnez votre classe</option>
-                        {CLASS_OPTIONS.map((c) => <option key={c} value={c}>{c}</option>)}
-                        <option value={OTHER_CLASS}>Autre — je précise ma classe</option>
-                      </select>
+                      <input {...common('classe')} {...a11y} type="text" autoCapitalize="characters" autoComplete="off"
+                        maxLength={40} placeholder="Ex. : MP1, PC2..." enterKeyHint="send" />
                     )}
                   </Field>
-                  {values.classe === OTHER_CLASS && (
-                    <Field id="classeAutre" label="Précisez votre classe ou établissement" required error={err('classeAutre')}>
+
+                  <div className="room">
+                    <Field
+                      id="chambre" label="Numéro de chambre (foyer)" required={!values.horsFoyer} icon={BedDouble}
+                      hint={values.horsFoyer ? 'Non concerné : vous n’êtes pas logé(e) au foyer de l’IPEST.' : 'Ex. : B12, 104…'}
+                      error={!values.horsFoyer && err('chambre')}
+                    >
                       {(a11y) => (
-                        <input {...common('classeAutre')} {...a11y} type="text" maxLength={40}
-                          placeholder="Votre classe ou établissement" enterKeyHint="send" />
+                        <input {...common('chambre')} {...a11y} type="text" autoCapitalize="characters" autoComplete="off"
+                          maxLength={12} placeholder={values.horsFoyer ? '—' : 'Votre chambre'} enterKeyHint="send"
+                          disabled={submitting || values.horsFoyer} value={values.horsFoyer ? '' : values.chambre} />
                       )}
                     </Field>
-                  )}
+                    <label className="check">
+                      <input type="checkbox" name="horsFoyer" checked={values.horsFoyer} onChange={update('horsFoyer')} disabled={submitting} />
+                      <span>Je ne suis pas logé(e) au foyer</span>
+                    </label>
+                  </div>
                 </>
               ) : (
-                <Field id="classe" label="Classe / Établissement" required icon={GraduationCap}
-                  hint="Indiquez votre classe à l’IPEST ou le nom de votre établissement d’enseignement supérieur." error={err('classe')}>
+                /* Si Non-IPEST : Champ Établissement * uniquement */
+                <Field id="classe" label="Établissement" required icon={GraduationCap}
+                  hint="Indiquez le nom de votre établissement d’enseignement supérieur (ex. : INSAT, ENIT, FST, TBS...)." error={err('classe')}>
                   {(a11y) => (
                     <input {...common('classe')} {...a11y} type="text" autoCapitalize="characters" autoComplete="off"
-                      maxLength={40} placeholder="Ex. : MP1, PC2, INSAT..." enterKeyHint="send" />
+                      maxLength={40} placeholder="Ex. : INSAT, ENIT, FST, TBS..." enterKeyHint="send" />
                   )}
                 </Field>
               )}
-
-              <div className="room">
-                <Field
-                  id="chambre" label="Numéro de chambre (foyer)" required={!values.horsFoyer} icon={BedDouble}
-                  hint={values.horsFoyer ? 'Non concerné : vous n’êtes pas logé(e) au foyer.' : 'Ex. : B12, 104…'}
-                  error={!values.horsFoyer && err('chambre')}
-                >
-                  {(a11y) => (
-                    <input {...common('chambre')} {...a11y} type="text" autoCapitalize="characters" autoComplete="off"
-                      maxLength={12} placeholder={values.horsFoyer ? '—' : 'Votre chambre'} enterKeyHint="send"
-                      disabled={submitting || values.horsFoyer} value={values.horsFoyer ? '' : values.chambre} />
-                  )}
-                </Field>
-                <label className="check">
-                  <input type="checkbox" name="horsFoyer" checked={values.horsFoyer} onChange={update('horsFoyer')} disabled={submitting} />
-                  <span>Je ne suis pas logé(e) au foyer</span>
-                </label>
-              </div>
 
               {/* Champ piège anti-robot, invisible pour les utilisateurs */}
               <div className="hp" aria-hidden="true">
